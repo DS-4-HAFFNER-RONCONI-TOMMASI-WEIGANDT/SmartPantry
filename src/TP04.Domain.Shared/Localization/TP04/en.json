@@ -98,6 +98,8 @@
     "Allergen:sesame-seeds": "Sesame seeds",
     "Allergen:sulphur-dioxide-and-sulphites": "Sulphur dioxide and sulphites",
     "Allergen:lupin": "Lupin",
-    "Allergen:molluscs": "Molluscs"
+    "Allergen:molluscs": "Molluscs",
+    "IntegrationMetrics:Validation:FromAfterTo": "The \"from\" date cannot be later than the \"to\" date.",
+    "IntegrationMetrics:Validation:RangeTooLong": "The date range cannot exceed {0} days."
   }
 }
