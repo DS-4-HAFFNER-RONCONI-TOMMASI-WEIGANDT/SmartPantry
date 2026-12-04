@@ -45,11 +45,11 @@ public class UserPreferenceAuthorization_Tests : TP04TestBase<SecurityTestModule
     }
 
     [Fact]
-    public async Task GetAllergenCatalogAsync_Should_Throw_AbpAuthorizationException_When_Anonymous()
+    public async Task GetAvailableAllergensAsync_Should_Throw_AbpAuthorizationException_When_Anonymous()
     {
         using (_principalAccessor.Change(SecurityTestPrincipals.Anonymous()))
         {
-            await Should.ThrowAsync<AbpAuthorizationException>(() => _appService.GetAllergenCatalogAsync());
+            await Should.ThrowAsync<AbpAuthorizationException>(() => _appService.GetAvailableAllergensAsync());
         }
     }
 
@@ -64,7 +64,7 @@ public class UserPreferenceAuthorization_Tests : TP04TestBase<SecurityTestModule
             });
 
             (await _appService.GetMineAsync()).WatchedAllergens.ShouldBe(new[] { "en:milk" });
-            (await _appService.GetAllergenCatalogAsync()).ShouldNotBeEmpty();
+            (await _appService.GetAvailableAllergensAsync()).ShouldNotBeEmpty();
         }
     }
 }

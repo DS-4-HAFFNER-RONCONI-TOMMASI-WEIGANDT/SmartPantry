@@ -209,9 +209,9 @@ namespace TP04.Preferences
         // ---------------------------------------------------------------------
 
         [Fact]
-        public async Task GetAllergenCatalogAsync_Should_Return_All_Catalog_Tags()
+        public async Task GetAvailableAllergensAsync_Should_Return_All_Catalog_Tags()
         {
-            var result = await _appService.GetAllergenCatalogAsync();
+            var result = await _appService.GetAvailableAllergensAsync();
 
             result.ShouldBe(AllergenCatalog.All);
         }

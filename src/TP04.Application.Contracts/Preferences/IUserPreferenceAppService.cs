@@ -11,9 +11,12 @@ namespace TP04.Preferences
     /// recibe un Id, así que no hay forma de pedir las preferencias de otro usuario.
     ///
     /// Endpoints que genera ABP (convención de Auto API Controllers):
-    ///   GET  /api/app/user-preference/mine              GetMineAsync
-    ///   PUT  /api/app/user-preference/mine              UpdateMineAsync
-    ///   GET  /api/app/user-preference/allergen-catalog  GetAllergenCatalogAsync
+    ///   GET  /api/app/user-preference/mine                 GetMineAsync
+    ///   PUT  /api/app/user-preference/mine                 UpdateMineAsync
+    ///   GET  /api/app/user-preference/available-allergens  GetAvailableAllergensAsync
+    ///
+    /// Ojo con los nombres: ABP quita del nombre el prefijo del verbo HTTP, y "GetAll"
+    /// es uno de ellos. Un método "GetAllergen..." quedaría publicado como "ergen-...".
     /// </summary>
     public interface IUserPreferenceAppService : IApplicationService
     {
@@ -24,6 +27,6 @@ namespace TP04.Preferences
         Task<UserPreferenceDto> UpdateMineAsync(UpdateUserPreferenceDto input);
 
         /// <summary>Los 14 tags de AllergenCatalog, para que la pantalla no repita la lista.</summary>
-        Task<List<string>> GetAllergenCatalogAsync();
+        Task<List<string>> GetAvailableAllergensAsync();
     }
 }

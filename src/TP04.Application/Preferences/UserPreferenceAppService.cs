@@ -66,7 +66,7 @@ namespace TP04.Preferences
             return MapToDto(preference);
         }
 
-        public virtual Task<List<string>> GetAllergenCatalogAsync()
+        public virtual Task<List<string>> GetAvailableAllergensAsync()
         {
             return Task.FromResult(AllergenCatalog.All.ToList());
         }
