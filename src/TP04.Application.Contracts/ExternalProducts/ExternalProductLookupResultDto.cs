@@ -16,8 +16,10 @@ namespace TP04.ExternalProducts
     ///
     /// TP final (RF-07): se agregan categorías, ingredientes, alérgenos, Nutri-Score y
     /// NOVA. Son contrato compartido entre frentes (no renombrar sin avisar al grupo).
-    /// Hasta que el Frente 1 complete el mapeo, quedan en null y todavía no se
-    /// informan en <see cref="MissingFields"/>; después siguen la misma regla RF-09.
+    /// Siguen la misma regla RF-09: si faltan o son inválidos (por ejemplo, Nutri-Score
+    /// "unknown" o NOVA fuera de 1 a 4) quedan en null y se informan en
+    /// <see cref="MissingFields"/>. Excepción: <see cref="AllergenTags"/> vacía (no null)
+    /// significa "el producto tiene ingredientes y no se detectaron alérgenos".
     /// </summary>
     public class ExternalProductLookupResultDto
     {

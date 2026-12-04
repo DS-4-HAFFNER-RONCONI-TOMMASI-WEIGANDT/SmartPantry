@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -26,13 +29,21 @@ namespace TP04.ExternalProducts
     ///       otros / timeout / error de red / JSON inválido -> ExternalCatalogUnavailableException
     ///   - Traducir el JSON externo al DTO interno ExternalProductDto.
     /// Si el proveedor cambia su respuesta, la adaptación se hace solo en esta clase.
+    ///
+    /// TP final (F1-1, RF-07): se piden y traducen también categorías, ingredientes,
+    /// alérgenos, Nutri-Score y NOVA. Esta clase solo traduce el formato del proveedor
+    /// (texto con comas → lista, ingredientes en español primero, NOVA como número);
+    /// la validación de valores (Nutri-Score a-e, NOVA 1-4, criterio de alérgenos) la
+    /// hace ExternalCatalogGateway en Application, donde se prueba con mocks.
     /// </summary>
     public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
     {
         internal const string ProductPath = "api/v3/product/";
 
+        // Nombres de campos de Product Opener API v3 (documentación oficial de Open Food Facts).
         internal const string ProductFields =
-            "code,product_name,product_name_es,brands,image_front_url,image_url";
+            "code,product_name,product_name_es,brands,image_front_url,image_url," +
+            "categories,ingredients_text,ingredients_text_es,allergens_tags,nutriscore_grade,nova_group";
 
         private const string FailureStatus = "failure";
 
@@ -154,8 +165,76 @@ namespace TP04.ExternalProducts
                 Barcode = FirstNonBlank(body.Code) ?? requestedCode,
                 Name = FirstNonBlank(product.ProductNameEs, product.ProductName),
                 Brand = FirstNonBlank(product.Brands),
-                ImageUrl = FirstNonBlank(product.ImageFrontUrl, product.ImageUrl)
+                ImageUrl = FirstNonBlank(product.ImageFrontUrl, product.ImageUrl),
+                Categories = ReadCategories(product.Categories),
+                // Se prefiere el texto en español; si no hay, el genérico.
+                IngredientsText = FirstNonBlank(product.IngredientsTextEs, product.IngredientsText),
+                // Tal como vienen ("en:milk"); el criterio de lista vacía lo aplica el gateway.
+                AllergenTags = product.AllergensTags,
+                NutriScore = FirstNonBlank(product.NutriscoreGrade),
+                NovaGroup = ReadInteger(product.NovaGroup)
             };
+        }
+
+        /// <summary>
+        /// Categorías como lista legible: separa el texto por comas y recorta cada parte.
+        /// Si el proveedor mandara una lista, se usa tal cual. Sin categorías → null.
+        /// </summary>
+        private static List<string>? ReadCategories(JsonElement? value)
+        {
+            if (value is not { } element)
+            {
+                return null;
+            }
+
+            List<string> categories;
+
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                categories = (element.GetString() ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                categories = element.EnumerateArray()
+                    .Where(item => item.ValueKind == JsonValueKind.String)
+                    .Select(item => item.GetString())
+                    .Where(item => !string.IsNullOrWhiteSpace(item))
+                    .Select(item => item!.Trim())
+                    .ToList();
+            }
+            else
+            {
+                return null;
+            }
+
+            return categories.Count > 0 ? categories : null;
+        }
+
+        /// <summary>
+        /// Lee un número entero que puede venir como número (4) o como texto ("4").
+        /// Cualquier otra cosa (vacío, "unknown", decimales) → null. No se valida el rango acá.
+        /// </summary>
+        private static int? ReadInteger(JsonElement? value)
+        {
+            if (value is not { } element)
+            {
+                return null;
+            }
+
+            if (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var number))
+            {
+                return number;
+            }
+
+            if (element.ValueKind == JsonValueKind.String
+                && int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            {
+                return parsed;
+            }
+
+            return null;
         }
 
         private static string? FirstNonBlank(params string?[] values)
