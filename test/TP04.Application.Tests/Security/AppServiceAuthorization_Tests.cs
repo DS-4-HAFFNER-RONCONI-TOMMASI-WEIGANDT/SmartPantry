@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Shouldly;
 using TP04.ExternalProducts;
 using TP04.PantryItems;
+using TP04.Preferences;
 using TP04.Products;
 using Xunit;
 
@@ -25,6 +26,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppServices_Should_Require_Authentication(Type appServiceType)
         {
             var authorize = appServiceType.GetCustomAttributes<AuthorizeAttribute>(inherit: true).ToList();
@@ -37,6 +39,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppServices_Should_Not_Require_Admin_Permissions(Type appServiceType)
         {
             // [Authorize] sin política: alcanza con estar autenticado, así el usuario
@@ -53,6 +56,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppService_Methods_Should_Not_Allow_Anonymous(Type appServiceType)
         {
             // Incluye los métodos heredados de CrudAppService (GetAsync, GetListAsync, DeleteAsync).
