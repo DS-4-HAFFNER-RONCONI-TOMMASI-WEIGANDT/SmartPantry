@@ -12,4 +12,10 @@ public static class TP04DomainErrorCodes
     // TP10 (RF-11): reglas del ítem de despensa.
     public const string PantryItemNegativeQuantity = "TP04:PantryItem:NegativeQuantity";
     public const string PantryItemAlreadyConsumed = "TP04:PantryItem:AlreadyConsumed";
+
+    // TP final (RF-03): reglas de las preferencias alimentarias.
+    public const string UserPreferenceUnknownAllergen = "TP04:UserPreference:UnknownAllergen";
+    public const string UserPreferenceTooManyIngredients = "TP04:UserPreference:TooManyIngredients";
+    public const string UserPreferenceIngredientTooLong = "TP04:UserPreference:IngredientTooLong";
+    public const string UserPreferenceInvalidIngredient = "TP04:UserPreference:InvalidIngredient";
 }
