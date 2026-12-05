@@ -40,4 +40,14 @@ export const APP_ROUTES: Routes = [
     loadComponent: () => import('./pantry/pantry.component').then(c => c.PantryComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final F1-2 (RF-07): detalle de un producto de Open Food Facts por código de
+    // barras. Solo pide sesión (authGuard); el backend vuelve a exigir [Authorize].
+    path: 'products/external/:barcode',
+    loadComponent: () =>
+      import('./products/external-product-detail/external-product-detail.component').then(
+        c => c.ExternalProductDetailComponent,
+      ),
+    canActivate: [authGuard],
+  },
 ];
