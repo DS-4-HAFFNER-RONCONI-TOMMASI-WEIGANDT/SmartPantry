@@ -11,7 +11,8 @@ namespace TP04.Preferences
     /// portugués, italiano...). La "ñ" se conserva: es otra letra ("año" no es "ano").
     ///
     /// Solo sirve para comparar: lo que se guarda y se muestra es el texto original.
-    /// Lo usa UserPreference (duplicados) y lo reutiliza la regla de advertencias (F3-2).
+    /// Lo usa UserPreference (duplicados) y lo reutiliza la regla de advertencias
+    /// (RF-12, PreferenceWarningEvaluator).
     /// </summary>
     public static class PreferenceTextNormalizer
     {
