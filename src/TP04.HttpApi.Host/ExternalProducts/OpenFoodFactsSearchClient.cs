@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
@@ -50,6 +51,10 @@ namespace TP04.ExternalProducts
         // Tamaños de imagen preferidos (de más liviano a más pesado) e idiomas preferidos.
         private static readonly string[] ImageSizes = { "small", "display", "thumb" };
         private static readonly string[] ImageLangs = { "es", "en" };
+
+        // Las imágenes de Open Food Facts viven en esta carpeta; la dirección se arma con el
+        // código de barras y el id de la imagen (documentación oficial "How to download images").
+        private const string ImagesBaseUrl = "https://images.openfoodfacts.org/images/products";
 
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -168,12 +173,14 @@ namespace TP04.ExternalProducts
         /// <summary>Traduce un "hit" del proveedor a nuestro resumen. Lo que no esté → null.</summary>
         private static ExternalProductSummary MapHit(JsonElement hit)
         {
+            var barcode = ReadText(hit, "code") ?? string.Empty;
+
             return new ExternalProductSummary
             {
-                Barcode = ReadText(hit, "code") ?? string.Empty,
+                Barcode = barcode,
                 Name = ReadText(hit, "product_name_es") ?? ReadText(hit, "product_name"),
-                Brand = ReadText(hit, "brands"),
-                ImageUrl = ReadFrontImage(hit),
+                Brand = CleanBrand(ReadText(hit, "brands")),
+                ImageUrl = ReadFrontImage(hit, barcode),
                 NutriScore = ReadText(hit, "nutriscore_grade")
             };
         }
@@ -204,47 +211,110 @@ namespace TP04.ExternalProducts
         }
 
         /// <summary>
-        /// Imagen de frente: selected_images.front.{small|display|thumb}.{es|en|otro idioma}.
-        /// Si la estructura no está o cambia, devuelve null (la pantalla muestra "Sin imagen").
+        /// Imagen de frente. Search-a-licious puede entregar selected_images.front de dos formas:
+        ///   1) un objeto {small|display|thumb: {idioma: url}} (como describe la documentación): se usa la URL;
+        ///   2) una lista de {rev, imgid, sizes} SIN dirección (lo que devuelve hoy el servicio): la
+        ///      dirección se arma con el código de barras y el imgid (imagen de 400 px).
+        /// Si no hay nada utilizable, devuelve null (la pantalla muestra "Sin imagen").
         /// </summary>
-        private static string? ReadFrontImage(JsonElement hit)
+        private static string? ReadFrontImage(JsonElement hit, string barcode)
         {
             if (!hit.TryGetProperty("selected_images", out var images)
                 || images.ValueKind != JsonValueKind.Object
-                || !images.TryGetProperty("front", out var front)
-                || front.ValueKind != JsonValueKind.Object)
+                || !images.TryGetProperty("front", out var front))
             {
                 return null;
             }
 
-            foreach (var size in ImageSizes)
+            if (front.ValueKind == JsonValueKind.Object)
             {
-                if (!front.TryGetProperty(size, out var byLanguage) || byLanguage.ValueKind != JsonValueKind.Object)
+                foreach (var size in ImageSizes)
                 {
-                    continue;
-                }
-
-                foreach (var lang in ImageLangs)
-                {
-                    var url = ReadText(byLanguage, lang);
-                    if (url is not null)
+                    if (!front.TryGetProperty(size, out var byLanguage) || byLanguage.ValueKind != JsonValueKind.Object)
                     {
-                        return url;
+                        continue;
+                    }
+
+                    foreach (var lang in ImageLangs)
+                    {
+                        var url = ReadText(byLanguage, lang);
+                        if (url is not null)
+                        {
+                            return url;
+                        }
+                    }
+
+                    // Ningún idioma preferido: se usa el primero que haya.
+                    var first = byLanguage.EnumerateObject()
+                        .Select(property => property.Value)
+                        .FirstOrDefault(v => v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()));
+
+                    if (first.ValueKind == JsonValueKind.String)
+                    {
+                        return first.GetString()!.Trim();
                     }
                 }
 
-                // Ningún idioma preferido: se usa el primero que haya.
-                var first = byLanguage.EnumerateObject()
-                    .Select(property => property.Value)
-                    .FirstOrDefault(v => v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()));
+                return null;
+            }
 
-                if (first.ValueKind == JsonValueKind.String)
+            if (front.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var image in front.EnumerateArray())
                 {
-                    return first.GetString()!.Trim();
+                    if (image.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    var imageId = ReadText(image, "imgid");
+                    if (imageId is not null && imageId.All(char.IsAsciiDigit))
+                    {
+                        return BuildImageUrl(barcode, imageId);
+                    }
                 }
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Dirección de una imagen subida (versión de 400 px): carpeta del producto + "{imgid}.400.jpg".
+        /// Carpeta: con más de 8 dígitos, los 9 primeros en 3 grupos de 3 y el resto; si no, el código solo.
+        /// </summary>
+        private static string? BuildImageUrl(string barcode, string imageId)
+        {
+            if (barcode.Length == 0 || !barcode.All(char.IsAsciiDigit))
+            {
+                return null;
+            }
+
+            var folder = barcode.Length > 8
+                ? $"{barcode[..3]}/{barcode[3..6]}/{barcode[6..9]}/{barcode[9..]}"
+                : barcode;
+
+            return $"{ImagesBaseUrl}/{folder}/{imageId}.400.jpg";
+        }
+
+        /// <summary>
+        /// "brands" llega como etiquetas con prefijo de idioma (por ejemplo "xx:ferrero"): se quita el
+        /// prefijo y se pone mayúscula inicial para mostrarlas ("Ferrero"). Vacío → null.
+        /// </summary>
+        private static string? CleanBrand(string? brands)
+        {
+            if (brands is null)
+            {
+                return null;
+            }
+
+            var parts = brands
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(brand => Regex.Replace(brand, "^[a-z]{2,3}:", string.Empty))
+                .Where(brand => brand.Length > 0)
+                .Select(brand => char.ToUpperInvariant(brand[0]) + brand[1..]);
+
+            var joined = string.Join(", ", parts);
+            return joined.Length == 0 ? null : joined;
         }
     }
 }
