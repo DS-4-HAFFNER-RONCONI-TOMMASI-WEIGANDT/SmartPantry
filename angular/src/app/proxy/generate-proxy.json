@@ -3298,6 +3298,40 @@
                     "contentTypes": null,
                     "isRemoteStream": false
                   }
+                },
+                {
+                  "name": "GetMyPhotoAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "TP04.Preferences.ProfilePhotoDto",
+                    "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
+                  "name": "UpdateMyPhotoAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.Preferences.UpdateProfilePhotoDto, TP04.Application.Contracts",
+                      "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                      "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.Preferences.ProfilePhotoDto",
+                    "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
                 }
               ]
             }
@@ -3406,6 +3440,98 @@
               "returnValue": {
                 "type": "System.Collections.Generic.List<System.String>",
                 "typeSimple": "[string]",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "GetMyPhotoAsync": {
+              "uniqueName": "GetMyPhotoAsync",
+              "name": "GetMyPhotoAsync",
+              "httpMethod": "GET",
+              "url": "api/app/user-preference/my-photo",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "TP04.Preferences.ProfilePhotoDto",
+                "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "UpdateMyPhotoAsyncByInput": {
+              "uniqueName": "UpdateMyPhotoAsyncByInput",
+              "name": "UpdateMyPhotoAsync",
+              "httpMethod": "PUT",
+              "url": "api/app/user-preference/my-photo",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.Preferences.UpdateProfilePhotoDto, TP04.Application.Contracts",
+                  "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.Preferences.ProfilePhotoDto",
+                "typeSimple": "TP04.Preferences.ProfilePhotoDto",
                 "summary": null,
                 "contentTypes": [
                   "text/plain",
@@ -9816,6 +9942,64 @@
       "enumValues": null,
       "genericArguments": null,
       "properties": [],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Preferences.ProfilePhotoDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "PhotoUrl",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Preferences.UpdateProfilePhotoDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "PhotoUrl",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": 0,
+          "maxLength": 500,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
       "summary": null,
       "remarks": null,
       "description": null,
