@@ -1,0 +1,187 @@
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">{{ '::Menu:Preferences' | abpLocalization }}</h5>
+  </div>
+
+  <div class="card-body">
+    <!-- Regla de negocio 1: una alerta no es un diagnóstico. Visible siempre. -->
+    <div class="alert alert-info d-flex gap-2" role="note" data-test="preferences-disclaimer">
+      <i class="fa fa-circle-info mt-1" aria-hidden="true"></i>
+      <span>{{ '::Preferences:Disclaimer' | abpLocalization }}</span>
+    </div>
+
+    @switch (state()) {
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="preferences-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::Preferences:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="preferences-error"
+        >
+          <span>{{ '::Preferences:LoadError' | abpLocalization }}</span>
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            data-test="preferences-retry"
+            (click)="load()"
+          >
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::Preferences:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @default {
+        @if (state() === 'empty') {
+          <p class="text-muted" data-test="preferences-empty">
+            {{ '::Preferences:Empty' | abpLocalization }}
+          </p>
+        }
+
+        <form id="preferences-form" [formGroup]="form" (ngSubmit)="save()" data-test="preferences-form">
+          <!-- Alérgenos del catálogo de Open Food Facts, con su nombre localizado. -->
+          <fieldset class="mb-4">
+            <legend class="fs-6 fw-semibold">{{ '::Preferences:Allergens' | abpLocalization }}</legend>
+            <div class="row g-2">
+              @for (tag of availableAllergens(); track tag) {
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="form-check">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [id]="'allergen-' + tag"
+                      [checked]="isAllergenSelected(tag)"
+                      (change)="toggleAllergen(tag, $any($event.target).checked)"
+                      data-test="allergen-checkbox"
+                    />
+                    <label class="form-check-label" [for]="'allergen-' + tag">
+                      {{ allergenKey(tag) | abpLocalization }}
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </fieldset>
+
+          <!-- Ingredientes libres: se agregan y quitan de a uno. -->
+          <fieldset class="mb-4">
+            <legend class="fs-6 fw-semibold">{{ '::Preferences:Ingredients' | abpLocalization }}</legend>
+
+            <label for="new-ingredient" class="form-label">
+              {{ '::Preferences:NewIngredient' | abpLocalization }}
+            </label>
+            <div class="input-group">
+              <input
+                id="new-ingredient"
+                type="text"
+                class="form-control"
+                [formControl]="newIngredient"
+                [class.is-invalid]="
+                  showIngredientError('maxlength') ||
+                  showIngredientError('pattern') ||
+                  showIngredientError('duplicate') ||
+                  showIngredientError('maxIngredients')
+                "
+                (keydown.enter)="onIngredientEnter($event)"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-test="add-ingredient"
+                (click)="addIngredient()"
+              >
+                <i class="fa fa-plus me-1" aria-hidden="true"></i>
+                {{ '::Preferences:AddIngredient' | abpLocalization }}
+              </button>
+            </div>
+            @if (showIngredientError('maxlength')) {
+              <div class="invalid-feedback d-block" data-test="error-ingredient-maxlength">
+                {{ '::Preferences:Validation:IngredientMaxLength' | abpLocalization: '' + rules.maxIngredientLength }}
+              </div>
+            }
+            @if (showIngredientError('pattern')) {
+              <div class="invalid-feedback d-block" data-test="error-ingredient-comma">
+                {{ '::Preferences:Validation:IngredientComma' | abpLocalization }}
+              </div>
+            }
+            @if (showIngredientError('duplicate')) {
+              <div class="invalid-feedback d-block" data-test="error-ingredient-duplicate">
+                {{ '::Preferences:Validation:IngredientDuplicate' | abpLocalization }}
+              </div>
+            }
+            @if (showIngredientError('maxIngredients')) {
+              <div class="invalid-feedback d-block" data-test="error-ingredient-max">
+                {{ '::Preferences:Validation:MaxIngredients' | abpLocalization: '' + rules.maxIngredients }}
+              </div>
+            }
+            <div class="form-text">
+              {{ '::Preferences:IngredientsHint' | abpLocalization: '' + rules.maxIngredients }}
+            </div>
+
+            @if (form.controls.watchedIngredients.value?.length) {
+              <ul class="list-unstyled d-flex flex-wrap gap-2 mt-2 mb-0" data-test="ingredient-list">
+                @for (term of form.controls.watchedIngredients.value; track term) {
+                  <li class="badge text-bg-light border d-flex align-items-center gap-1 ingredient" data-test="ingredient">
+                    <span class="text-break" data-test="ingredient-name">{{ term }}</span>
+                    <button
+                      type="button"
+                      class="btn-close btn-sm"
+                      [attr.aria-label]="'::Preferences:RemoveIngredient' | abpLocalization: term"
+                      data-test="remove-ingredient"
+                      (click)="removeIngredient(term)"
+                    ></button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted small mt-2 mb-0" data-test="no-ingredients">
+                {{ '::Preferences:NoIngredients' | abpLocalization }}
+              </p>
+            }
+          </fieldset>
+
+          <div class="form-check form-switch mb-4">
+            <input
+              id="show-alerts"
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              formControlName="showAlerts"
+              data-test="show-alerts"
+            />
+            <label class="form-check-label" for="show-alerts">
+              {{ '::Preferences:ShowAlerts' | abpLocalization }}
+            </label>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-test="discard"
+              [disabled]="form.pristine || saving()"
+              (click)="discard()"
+            >
+              {{ '::Preferences:Discard' | abpLocalization }}
+            </button>
+            <abp-button
+              iconClass="fa fa-check"
+              buttonType="submit"
+              formName="preferences-form"
+              [loading]="saving()"
+              [disabled]="saving()"
+            >
+              {{ '::Preferences:Save' | abpLocalization }}
+            </abp-button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+</div>

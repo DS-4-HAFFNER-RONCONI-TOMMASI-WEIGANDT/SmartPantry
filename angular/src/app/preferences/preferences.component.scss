@@ -1,0 +1,9 @@
+// Los ingredientes pasan a la línea siguiente (flex-wrap) y un término largo se
+// corta (text-break), así la página no tiene desplazamiento horizontal a 375 px.
+.ingredient {
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: normal;
+  white-space: normal;
+  text-align: start;
+}
