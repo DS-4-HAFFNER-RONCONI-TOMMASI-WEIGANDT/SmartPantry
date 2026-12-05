@@ -139,6 +139,24 @@
     "Preferences:Validation:IngredientMaxLength": "Cada ingrediente admite hasta {0} caracteres.",
     "Preferences:Validation:IngredientComma": "Un ingrediente no puede contener comas. Agregue cada término por separado.",
     "Preferences:Validation:IngredientDuplicate": "Ese ingrediente ya está en la lista.",
-    "Preferences:Validation:MaxIngredients": "Se pueden vigilar hasta {0} ingredientes."
+    "Preferences:Validation:MaxIngredients": "Se pueden vigilar hasta {0} ingredientes.",
+    "Menu:ProfilePhoto": "Mi foto de perfil",
+    "ProfilePhoto:AccountHint": "Para cambiar su nombre visible o su correo, use",
+    "ProfilePhoto:AccountLink": "Mi cuenta",
+    "ProfilePhoto:Loading": "Cargando su foto de perfil...",
+    "ProfilePhoto:LoadError": "No se pudo cargar su foto de perfil. Verifique la conexión e intente nuevamente.",
+    "ProfilePhoto:Retry": "Reintentar",
+    "ProfilePhoto:Empty": "Todavía no tiene foto de perfil.",
+    "ProfilePhoto:Alt": "Foto de perfil",
+    "ProfilePhoto:PreviewUnavailable": "No se pudo cargar la imagen. Revise la dirección.",
+    "ProfilePhoto:Url": "Dirección de la imagen",
+    "ProfilePhoto:UrlHint": "Pegue la dirección de una imagen publicada en Internet (http:// o https://). No se suben archivos.",
+    "ProfilePhoto:Save": "Guardar",
+    "ProfilePhoto:Remove": "Quitar foto",
+    "ProfilePhoto:Discard": "Descartar cambios",
+    "ProfilePhoto:SavedSuccessfully": "Foto de perfil guardada.",
+    "ProfilePhoto:RemovedSuccessfully": "Foto de perfil quitada.",
+    "ProfilePhoto:Validation:Url": "Ingrese una dirección completa que empiece con http:// o https://, sin espacios.",
+    "ProfilePhoto:Validation:MaxLength": "La dirección admite hasta {0} caracteres."
   }
 }

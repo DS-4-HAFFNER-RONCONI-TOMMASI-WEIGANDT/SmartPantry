@@ -147,6 +147,24 @@
     "Preferences:Validation:IngredientMaxLength": "Each ingredient can have up to {0} characters.",
     "Preferences:Validation:IngredientComma": "An ingredient cannot contain commas. Add each term separately.",
     "Preferences:Validation:IngredientDuplicate": "That ingredient is already in the list.",
-    "Preferences:Validation:MaxIngredients": "You can watch up to {0} ingredients."
+    "Preferences:Validation:MaxIngredients": "You can watch up to {0} ingredients.",
+    "Menu:ProfilePhoto": "My profile photo",
+    "ProfilePhoto:AccountHint": "To change your display name or email, use",
+    "ProfilePhoto:AccountLink": "My account",
+    "ProfilePhoto:Loading": "Loading your profile photo...",
+    "ProfilePhoto:LoadError": "Your profile photo could not be loaded. Check your connection and try again.",
+    "ProfilePhoto:Retry": "Retry",
+    "ProfilePhoto:Empty": "You don't have a profile photo yet.",
+    "ProfilePhoto:Alt": "Profile photo",
+    "ProfilePhoto:PreviewUnavailable": "The image could not be loaded. Check the address.",
+    "ProfilePhoto:Url": "Image address",
+    "ProfilePhoto:UrlHint": "Paste the address of an image published on the Internet (http:// or https://). Files are not uploaded.",
+    "ProfilePhoto:Save": "Save",
+    "ProfilePhoto:Remove": "Remove photo",
+    "ProfilePhoto:Discard": "Discard changes",
+    "ProfilePhoto:SavedSuccessfully": "Profile photo saved.",
+    "ProfilePhoto:RemovedSuccessfully": "Profile photo removed.",
+    "ProfilePhoto:Validation:Url": "Enter a full address starting with http:// or https://, without spaces.",
+    "ProfilePhoto:Validation:MaxLength": "The address can have up to {0} characters."
   }
 }
