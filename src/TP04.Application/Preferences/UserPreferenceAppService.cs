@@ -11,6 +11,7 @@ namespace TP04.Preferences
 {
     /// <summary>
     /// TP final (RF-03 / HU-01): preferencias alimentarias del usuario autenticado.
+    /// RF-02: también la foto de perfil (URL), que vive en la misma entidad.
     ///
     /// Seguridad:
     ///  - [Authorize] en la clase: sin sesión ni token la API responde 401. No pide
@@ -69,6 +70,36 @@ namespace TP04.Preferences
         public virtual Task<List<string>> GetAvailableAllergensAsync()
         {
             return Task.FromResult(AllergenCatalog.All.ToList());
+        }
+
+        public virtual async Task<ProfilePhotoDto> GetMyPhotoAsync()
+        {
+            var preference = await FindMineAsync(CurrentUser.GetId());
+
+            return new ProfilePhotoDto { PhotoUrl = preference?.ProfilePhotoUrl };
+        }
+
+        public virtual async Task<ProfilePhotoDto> UpdateMyPhotoAsync(UpdateProfilePhotoDto input)
+        {
+            var ownerId = CurrentUser.GetId();
+            var preference = await FindMineAsync(ownerId);
+
+            if (preference == null)
+            {
+                // Igual que UpdateMineAsync: primera vez, se crea la fila del usuario con
+                // las preferencias por defecto y la foto indicada.
+                preference = new UserPreference(GuidGenerator.Create(), ownerId);
+                preference.SetProfilePhotoUrl(input.PhotoUrl);
+                await _userPreferenceRepository.InsertAsync(preference, autoSave: true);
+            }
+            else
+            {
+                // La entidad valida la URL antes de asignarla: si es inválida no cambia nada.
+                preference.SetProfilePhotoUrl(input.PhotoUrl);
+                await _userPreferenceRepository.UpdateAsync(preference, autoSave: true);
+            }
+
+            return new ProfilePhotoDto { PhotoUrl = preference.ProfilePhotoUrl };
         }
 
         private Task<UserPreference?> FindMineAsync(Guid ownerId)

@@ -14,6 +14,12 @@ namespace TP04.Preferences
     ///   GET  /api/app/user-preference/mine                 GetMineAsync
     ///   PUT  /api/app/user-preference/mine                 UpdateMineAsync
     ///   GET  /api/app/user-preference/available-allergens  GetAvailableAllergensAsync
+    ///   GET  /api/app/user-preference/my-photo             GetMyPhotoAsync
+    ///   PUT  /api/app/user-preference/my-photo             UpdateMyPhotoAsync
+    ///
+    /// RF-02: la foto de perfil (URL) se guarda en la misma fila que las preferencias.
+    /// El nombre visible y el correo se cambian en la pantalla de cuenta de ABP
+    /// (/account/manage), que no se duplica.
     ///
     /// Ojo con los nombres: ABP quita del nombre el prefijo del verbo HTTP, y "GetAll"
     /// es uno de ellos. Un método "GetAllergen..." quedaría publicado como "ergen-...".
@@ -28,5 +34,11 @@ namespace TP04.Preferences
 
         /// <summary>Los 14 tags de AllergenCatalog, para que la pantalla no repita la lista.</summary>
         Task<List<string>> GetAvailableAllergensAsync();
+
+        /// <summary>RF-02: foto de perfil propia; PhotoUrl null si no tiene (sin crear nada).</summary>
+        Task<ProfilePhotoDto> GetMyPhotoAsync();
+
+        /// <summary>RF-02: cambia o quita (vacía) la foto propia. Crea la fila del usuario si no existía.</summary>
+        Task<ProfilePhotoDto> UpdateMyPhotoAsync(UpdateProfilePhotoDto input);
     }
 }

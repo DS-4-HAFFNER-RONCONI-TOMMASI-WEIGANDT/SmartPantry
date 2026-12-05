@@ -217,8 +217,149 @@ namespace TP04.Preferences
         }
 
         // ---------------------------------------------------------------------
+        // Foto de perfil (RF-02)
+        // ---------------------------------------------------------------------
+
+        private const string PhotoUrl = "https://ejemplo.com/foto.png";
+
+        [Fact]
+        public async Task GetMyPhotoAsync_Should_Return_Null_Without_Creating_When_User_Has_No_Row()
+        {
+            var result = await _appService.GetMyPhotoAsync();
+
+            result.PhotoUrl.ShouldBeNull();
+            (await _repository.GetCountAsync()).ShouldBe(0);
+        }
+
+        [Fact]
+        public async Task GetMyPhotoAsync_Should_Return_Saved_Url_When_User_Has_Photo()
+        {
+            await InsertPhotoAsync(_currentUser.GetId(), PhotoUrl);
+
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe(PhotoUrl);
+        }
+
+        [Fact]
+        public async Task GetMyPhotoAsync_Should_Not_Return_Other_User_Photo_When_Only_Other_Has_One()
+        {
+            await InsertPhotoAsync(OtherUserId, PhotoUrl);
+
+            // Regla de negocio 3: la foto del otro usuario no aparece.
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Create_Row_With_Default_Preferences_When_None_Exist()
+        {
+            var result = await _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "  " + PhotoUrl + " " });
+
+            result.PhotoUrl.ShouldBe(PhotoUrl);
+
+            var stored = (await _repository.GetListAsync()).ShouldHaveSingleItem();
+            stored.OwnerId.ShouldBe(_currentUser.GetId()); // el dueño lo decide el servidor
+            stored.ProfilePhotoUrl.ShouldBe(PhotoUrl);
+            stored.ShowAlerts.ShouldBeTrue();
+            stored.GetWatchedAllergens().ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Keep_Preferences_When_User_Already_Has_Them()
+        {
+            await InsertPreferenceAsync(_currentUser.GetId(), new[] { "en:milk" }, new[] { "soja" }, showAlerts: false);
+
+            await _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = PhotoUrl });
+
+            var preferences = await _appService.GetMineAsync();
+            preferences.WatchedAllergens.ShouldBe(new[] { "en:milk" });
+            preferences.WatchedIngredients.ShouldBe(new[] { "soja" });
+            preferences.ShowAlerts.ShouldBeFalse();
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe(PhotoUrl);
+            (await _repository.GetCountAsync()).ShouldBe(1); // no se duplica la fila
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task UpdateMyPhotoAsync_Should_Remove_Photo_When_Url_Is_Empty(string? url)
+        {
+            await InsertPhotoAsync(_currentUser.GetId(), PhotoUrl);
+
+            var result = await _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = url });
+
+            result.PhotoUrl.ShouldBeNull();
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Throw_And_Keep_Previous_Photo_When_Url_Is_Invalid()
+        {
+            await InsertPhotoAsync(_currentUser.GetId(), PhotoUrl);
+
+            var exception = await Should.ThrowAsync<BusinessException>(() =>
+                _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "javascript:alert(1)" }));
+
+            exception.Code.ShouldBe(TP04DomainErrorCodes.UserPreferenceInvalidProfilePhotoUrl);
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe(PhotoUrl);
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Throw_And_Not_Create_When_Url_Is_Invalid_And_User_Has_No_Row()
+        {
+            await Should.ThrowAsync<BusinessException>(() =>
+                _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "foto.png" }));
+
+            (await _repository.GetCountAsync()).ShouldBe(0);
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Fail_Validation_When_Url_Exceeds_Maximum_Length()
+        {
+            var url = "https://ejemplo.com/" + new string('a', UserPreferenceConsts.MaxProfilePhotoUrlLength);
+
+            await Should.ThrowAsync<AbpValidationException>(() =>
+                _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = url }));
+        }
+
+        [Fact]
+        public async Task UpdateMyPhotoAsync_Should_Not_Modify_Other_User_Photo_When_Current_User_Saves()
+        {
+            await InsertPhotoAsync(OtherUserId, PhotoUrl);
+
+            await _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "https://ejemplo.com/mia.png" });
+
+            using (_principalAccessor.Change(UserPrincipal(OtherUserId)))
+            {
+                (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe(PhotoUrl);
+            }
+
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe("https://ejemplo.com/mia.png");
+            (await _repository.GetCountAsync()).ShouldBe(2);
+        }
+
+        [Fact]
+        public async Task UpdateMineAsync_Should_Keep_Photo_When_Preferences_Change()
+        {
+            await InsertPhotoAsync(_currentUser.GetId(), PhotoUrl);
+
+            await _appService.UpdateMineAsync(new UpdateUserPreferenceDto
+            {
+                WatchedAllergens = new List<string> { "en:milk" }
+            });
+
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe(PhotoUrl);
+        }
+
+        // ---------------------------------------------------------------------
         // Ayudas
         // ---------------------------------------------------------------------
+
+        private Task InsertPhotoAsync(Guid ownerId, string url)
+        {
+            var preference = new UserPreference(Guid.NewGuid(), ownerId);
+            preference.SetProfilePhotoUrl(url);
+            return _repository.InsertAsync(preference, autoSave: true);
+        }
 
         private Task InsertPreferenceAsync(Guid ownerId, string[] allergens, string[] ingredients, bool showAlerts)
         {

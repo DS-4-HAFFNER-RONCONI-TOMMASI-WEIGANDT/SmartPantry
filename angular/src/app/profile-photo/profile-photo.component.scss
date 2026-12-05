@@ -1,0 +1,18 @@
+// Tamaño fijo para la vista previa y el ícono genérico. object-fit evita que una
+// imagen rectangular se deforme dentro del círculo.
+.photo {
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+}
+
+.photo-placeholder {
+  font-size: 128px;
+  line-height: 1;
+}
+
+// Sin esto, una URL larga en el campo estira el formulario y aparece desplazamiento
+// horizontal a 375 px.
+.min-w-0 {
+  min-width: 0;
+}

@@ -216,5 +216,122 @@ namespace TP04.Preferences
             preference.GetWatchedIngredients().ShouldBe(new[] { "soja" });
             preference.ShowAlerts.ShouldBeTrue();
         }
+
+        [Fact]
+        public void Update_Should_Keep_Profile_Photo_When_Preferences_Change()
+        {
+            var preference = NewPreference();
+            preference.SetProfilePhotoUrl("https://ejemplo.com/foto.png");
+
+            preference.Update(new[] { "en:milk" }, new[] { "soja" }, false);
+
+            preference.ProfilePhotoUrl.ShouldBe("https://ejemplo.com/foto.png");
+        }
+
+        // ---------------------------------------------------------------------
+        // Foto de perfil (RF-02)
+        // ---------------------------------------------------------------------
+
+        [Theory]
+        [InlineData("https://ejemplo.com/foto.png")]
+        [InlineData("http://ejemplo.com/foto.jpg")]
+        [InlineData("HTTPS://Ejemplo.com/Foto.png")]
+        [InlineData("https://cdn.ejemplo.com:8080/img/a.webp?size=200")]
+        public void SetProfilePhotoUrl_Should_Save_Url_When_It_Is_Absolute_Http_Or_Https(string url)
+        {
+            var preference = NewPreference();
+
+            preference.SetProfilePhotoUrl(url);
+
+            preference.ProfilePhotoUrl.ShouldBe(url);
+        }
+
+        [Fact]
+        public void SetProfilePhotoUrl_Should_Trim_Url_When_It_Has_Spaces_Around()
+        {
+            var preference = NewPreference();
+
+            preference.SetProfilePhotoUrl("  https://ejemplo.com/foto.png  ");
+
+            preference.ProfilePhotoUrl.ShouldBe("https://ejemplo.com/foto.png");
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void SetProfilePhotoUrl_Should_Remove_Photo_When_Url_Is_Empty(string? url)
+        {
+            var preference = NewPreference();
+            preference.SetProfilePhotoUrl("https://ejemplo.com/foto.png");
+
+            preference.SetProfilePhotoUrl(url);
+
+            preference.ProfilePhotoUrl.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("ftp://ejemplo.com/foto.png")]
+        [InlineData("javascript:alert(1)")]
+        [InlineData("data:image/png;base64,AAAA")]
+        [InlineData("file:///C:/fotos/yo.png")]
+        [InlineData("foto.png")]
+        [InlineData("/img/foto.png")]
+        [InlineData("www.ejemplo.com/foto.png")]
+        [InlineData("https://")]
+        [InlineData("https://ejemplo .com/foto.png")]
+        public void SetProfilePhotoUrl_Should_Throw_InvalidProfilePhotoUrl_And_Keep_Previous_When_Url_Is_Invalid(string url)
+        {
+            var preference = NewPreference();
+            preference.SetProfilePhotoUrl("https://ejemplo.com/anterior.png");
+
+            var exception = Should.Throw<BusinessException>(() => preference.SetProfilePhotoUrl(url));
+
+            exception.Code.ShouldBe(TP04DomainErrorCodes.UserPreferenceInvalidProfilePhotoUrl);
+            preference.ProfilePhotoUrl.ShouldBe("https://ejemplo.com/anterior.png");
+        }
+
+        [Fact]
+        public void SetProfilePhotoUrl_Should_Accept_Url_When_Length_Is_Maximum()
+        {
+            var preference = NewPreference();
+            var url = UrlOfLength(UserPreferenceConsts.MaxProfilePhotoUrlLength);
+
+            preference.SetProfilePhotoUrl(url);
+
+            preference.ProfilePhotoUrl.ShouldBe(url);
+        }
+
+        [Fact]
+        public void SetProfilePhotoUrl_Should_Throw_ProfilePhotoUrlTooLong_When_Length_Exceeds_Maximum()
+        {
+            var preference = NewPreference();
+            var url = UrlOfLength(UserPreferenceConsts.MaxProfilePhotoUrlLength + 1);
+
+            var exception = Should.Throw<BusinessException>(() => preference.SetProfilePhotoUrl(url));
+
+            exception.Code.ShouldBe(TP04DomainErrorCodes.UserPreferenceProfilePhotoUrlTooLong);
+            preference.ProfilePhotoUrl.ShouldBeNull();
+        }
+
+        [Fact]
+        public void SetProfilePhotoUrl_Should_Not_Change_Preferences_When_Photo_Changes()
+        {
+            var preference = NewPreference();
+            preference.Update(new[] { "en:milk" }, new[] { "soja" }, false);
+
+            preference.SetProfilePhotoUrl("https://ejemplo.com/foto.png");
+
+            preference.GetWatchedAllergens().ShouldBe(new[] { "en:milk" });
+            preference.GetWatchedIngredients().ShouldBe(new[] { "soja" });
+            preference.ShowAlerts.ShouldBeFalse();
+        }
+
+        /// <summary>URL https válida con exactamente <paramref name="length"/> caracteres.</summary>
+        private static string UrlOfLength(int length)
+        {
+            const string prefix = "https://ejemplo.com/";
+            return prefix + new string('a', length - prefix.Length);
+        }
     }
 }
