@@ -40,4 +40,12 @@ export const APP_ROUTES: Routes = [
     loadComponent: () => import('./pantry/pantry.component').then(c => c.PantryComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final (RF-03): "Mis preferencias". Igual que 'pantry': solo pide sesión.
+    // Las preferencias son siempre las del usuario actual (lo decide el servidor).
+    path: 'preferences',
+    loadComponent: () =>
+      import('./preferences/preferences.component').then(c => c.PreferencesComponent),
+    canActivate: [authGuard],
+  },
 ];

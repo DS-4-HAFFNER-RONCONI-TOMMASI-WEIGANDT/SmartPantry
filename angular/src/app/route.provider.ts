@@ -38,5 +38,13 @@ function configureRoutes() {
         order: 2,
         layout: eLayoutType.application,
       },
+      {
+        // TP final (RF-03): coincide con la ruta 'preferences' de app.routes.ts.
+        path: '/preferences',
+        name: '::Menu:Preferences',
+        iconClass: 'fas fa-sliders-h',
+        order: 4,
+        layout: eLayoutType.application,
+      },
   ]);
 }
