@@ -9,9 +9,9 @@ using Xunit;
 namespace TP04.Security;
 
 /// <summary>
-/// TP final (RF-03): las preferencias son privadas. Con la autorización real
-/// (SecurityTestModule) se comprueba que un anónimo es rechazado en las tres
-/// operaciones y que un usuario común, sin permisos especiales, sí puede usarlas.
+/// TP final (RF-03 / RF-02): las preferencias y la foto de perfil son privadas. Con la
+/// autorización real (SecurityTestModule) se comprueba que un anónimo es rechazado en
+/// todas las operaciones y que un usuario común, sin permisos especiales, sí puede usarlas.
 /// </summary>
 [Collection(TP04TestConsts.CollectionDefinitionName)]
 public class UserPreferenceAuthorization_Tests : TP04TestBase<SecurityTestModule>
@@ -50,6 +50,36 @@ public class UserPreferenceAuthorization_Tests : TP04TestBase<SecurityTestModule
         using (_principalAccessor.Change(SecurityTestPrincipals.Anonymous()))
         {
             await Should.ThrowAsync<AbpAuthorizationException>(() => _appService.GetAvailableAllergensAsync());
+        }
+    }
+
+    [Fact]
+    public async Task GetMyPhotoAsync_Should_Throw_AbpAuthorizationException_When_Anonymous()
+    {
+        using (_principalAccessor.Change(SecurityTestPrincipals.Anonymous()))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(() => _appService.GetMyPhotoAsync());
+        }
+    }
+
+    [Fact]
+    public async Task UpdateMyPhotoAsync_Should_Throw_AbpAuthorizationException_When_Anonymous()
+    {
+        using (_principalAccessor.Change(SecurityTestPrincipals.Anonymous()))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(
+                () => _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "https://ejemplo.com/foto.png" }));
+        }
+    }
+
+    [Fact]
+    public async Task UpdateMyPhotoAsync_Should_Save_And_Return_Own_Photo_When_User_Is_Authenticated()
+    {
+        using (_principalAccessor.Change(SecurityTestPrincipals.User()))
+        {
+            await _appService.UpdateMyPhotoAsync(new UpdateProfilePhotoDto { PhotoUrl = "https://ejemplo.com/foto.png" });
+
+            (await _appService.GetMyPhotoAsync()).PhotoUrl.ShouldBe("https://ejemplo.com/foto.png");
         }
     }
 
