@@ -36,7 +36,7 @@ namespace TP04.Preferences
         /// <summary>Si el usuario quiere ver las alertas en pantalla. Por defecto, sí.</summary>
         public virtual bool ShowAlerts { get; private set; }
 
-        /// <summary>RF-02: URL de la foto de perfil, opcional. La administra F3-4.</summary>
+        /// <summary>RF-02: URL de la foto de perfil, opcional. null = sin foto. Ver <see cref="SetProfilePhotoUrl"/>.</summary>
         public virtual string? ProfilePhotoUrl { get; private set; }
 
         // Requerido por EF Core.
@@ -66,6 +66,42 @@ namespace TP04.Preferences
             WatchedAllergens = string.Join(ListSeparator, allergens);
             WatchedIngredients = string.Join(ListSeparator, ingredients);
             ShowAlerts = showAlerts;
+        }
+
+        /// <summary>
+        /// RF-02: cambia o quita la foto de perfil. Por decisión del grupo es una URL
+        /// de imagen (no se suben archivos). Vacía o null = se quita la foto.
+        ///
+        /// Validar entradas (Desarrollo seguro): la URL se muestra como imagen, así que
+        /// tiene que ser una dirección absoluta http o https; nunca otros esquemas
+        /// (por ejemplo "javascript:") ni rutas relativas. Uri.TryCreate interpreta la
+        /// dirección sin lanzar excepción y devuelve false si no es válida.
+        /// </summary>
+        public void SetProfilePhotoUrl(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                ProfilePhotoUrl = null;
+                return;
+            }
+
+            var trimmed = url.Trim();
+
+            if (trimmed.Length > UserPreferenceConsts.MaxProfilePhotoUrlLength)
+            {
+                throw new BusinessException(TP04DomainErrorCodes.UserPreferenceProfilePhotoUrlTooLong)
+                    .WithData("MaxLength", UserPreferenceConsts.MaxProfilePhotoUrlLength);
+            }
+
+            var isHttpUrl = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+            if (!isHttpUrl)
+            {
+                throw new BusinessException(TP04DomainErrorCodes.UserPreferenceInvalidProfilePhotoUrl);
+            }
+
+            ProfilePhotoUrl = trimmed;
         }
 
         public List<string> GetWatchedAllergens()

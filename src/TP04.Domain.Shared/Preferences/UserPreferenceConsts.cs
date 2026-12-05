@@ -25,7 +25,7 @@ namespace TP04.Preferences
         /// </summary>
         public const int MaxWatchedAllergensLength = 1000;
 
-        /// <summary>RF-02 (F3-4): URL de la foto de perfil, opcional.</summary>
+        /// <summary>RF-02: largo máximo de la URL de la foto de perfil (opcional).</summary>
         public const int MaxProfilePhotoUrlLength = 500;
     }
 }

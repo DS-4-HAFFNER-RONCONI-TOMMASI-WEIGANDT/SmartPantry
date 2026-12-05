@@ -57,6 +57,8 @@
     "TP04:UserPreference:TooManyIngredients": "You can watch up to {MaxCount} ingredients.",
     "TP04:UserPreference:IngredientTooLong": "Each ingredient can have up to {MaxLength} characters.",
     "TP04:UserPreference:InvalidIngredient": "An ingredient cannot contain commas. Add each term separately.",
+    "TP04:UserPreference:InvalidProfilePhotoUrl": "The profile photo must be a full address starting with http:// or https://.",
+    "TP04:UserPreference:ProfilePhotoUrlTooLong": "The photo address can have up to {MaxLength} characters.",
     "Pantry:Validation:InvalidDate": "Enter a valid expiration date between 2000-01-01 and 2100-12-31.",
     "Menu:Pantry": "My pantry",
     "Pantry:Show": "Show",

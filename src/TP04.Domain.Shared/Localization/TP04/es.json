@@ -49,6 +49,8 @@
     "TP04:UserPreference:TooManyIngredients": "Se pueden vigilar hasta {MaxCount} ingredientes.",
     "TP04:UserPreference:IngredientTooLong": "Cada ingrediente admite hasta {MaxLength} caracteres.",
     "TP04:UserPreference:InvalidIngredient": "Un ingrediente no puede contener comas. Agregue cada término por separado.",
+    "TP04:UserPreference:InvalidProfilePhotoUrl": "La foto de perfil debe ser una dirección completa que empiece con http:// o https://.",
+    "TP04:UserPreference:ProfilePhotoUrlTooLong": "La dirección de la foto admite hasta {MaxLength} caracteres.",
     "Pantry:Validation:InvalidDate": "Ingrese una fecha de vencimiento válida, entre el 01/01/2000 y el 31/12/2100.",
     "Menu:Pantry": "Mi despensa",
     "Pantry:Show": "Mostrar",
