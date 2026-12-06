@@ -9,7 +9,7 @@ namespace TP04.Products
     ///   - NotFound, RateLimited o Unavailable: no se guardó nada y <see cref="Product"/>
     ///     queda en null. Es un resultado controlado, no un error 500.
     ///
-    /// Nombre acordado entre frentes: el Frente 3 le agrega la advertencia de preferencias.
+    /// Nombre acordado: se le agrega la advertencia de preferencias (RF-12).
     /// </summary>
     public class SaveExternalProductResultDto
     {

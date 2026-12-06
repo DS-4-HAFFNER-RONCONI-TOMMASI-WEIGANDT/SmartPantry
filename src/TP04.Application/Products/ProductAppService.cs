@@ -37,7 +37,7 @@ namespace TP04.Products
     // porque un producto puede estar en la despensa de otros usuarios.
     //
     // TP final (RF-08): SaveFromExternalAsync guarda un producto de Open Food Facts.
-    // Consulta al proveedor con ExternalCatalogGateway (Frente 1), nunca con el cliente
+    // Consulta al proveedor con ExternalCatalogGateway, nunca con el cliente
     // HTTP directo: la medición y el manejo de fallas quedan en un solo lugar.
     [Authorize]
     public class ProductAppService :

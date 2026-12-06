@@ -174,7 +174,7 @@ namespace TP04.Products
         }
 
         // ---------------------------------------------------------------------
-        // Contrato con el gateway del Frente 1 (normalización de RF-07)
+        // Contrato con ExternalCatalogGateway (normalización de RF-07)
         // ---------------------------------------------------------------------
 
         [Fact]
@@ -197,7 +197,7 @@ namespace TP04.Products
         [Fact]
         public async Task SaveFromExternalAsync_Should_Save_Empty_Allergens_When_Provider_Has_Ingredients()
         {
-            // Criterio del Frente 1: lista vacía + ingredientes = "sin alérgenos detectados".
+            // Criterio de RF-07: lista vacía + ingredientes = "sin alérgenos detectados".
             var product = CompleteProduct(Barcode);
             product.AllergenTags = new List<string>();
             ProviderReturns(Barcode, product);
@@ -211,7 +211,7 @@ namespace TP04.Products
         [Fact]
         public async Task SaveFromExternalAsync_Should_Save_Null_Allergens_When_Provider_Has_No_Ingredients()
         {
-            // Criterio del Frente 1: lista vacía sin ingredientes = "no informado" (null).
+            // Criterio de RF-07: lista vacía sin ingredientes = "no informado" (null).
             var product = CompleteProduct(Barcode);
             product.AllergenTags = new List<string>();
             product.IngredientsText = null;
