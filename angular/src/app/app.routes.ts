@@ -58,4 +58,12 @@ export const APP_ROUTES: Routes = [
       import('./preferences/preferences.component').then(c => c.PreferencesComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final (RF-02): "Mi foto de perfil". Solo pide sesión: la foto es siempre la
+    // del usuario actual (lo decide el servidor).
+    path: 'profile/photo',
+    loadComponent: () =>
+      import('./profile-photo/profile-photo.component').then(c => c.ProfilePhotoComponent),
+    canActivate: [authGuard],
+  },
 ];

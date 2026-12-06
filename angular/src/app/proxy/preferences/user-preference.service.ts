@@ -1,4 +1,4 @@
-import type { UpdateUserPreferenceDto, UserPreferenceDto } from './models';
+import type { ProfilePhotoDto, UpdateProfilePhotoDto, UpdateUserPreferenceDto, UserPreferenceDto } from './models';
 import { RestService, Rest } from '@abp/ng.core';
 import { Injectable, inject } from '@angular/core';
 
@@ -28,11 +28,30 @@ export class UserPreferenceService {
     { apiName: this.apiName,...config });
   
 
+  getMyPhoto = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, ProfilePhotoDto>({
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      url: '/api/app/user-preference/my-photo',
+    },
+    { apiName: this.apiName,...config });
+  
+
   updateMine = (input: UpdateUserPreferenceDto, config?: Partial<Rest.Config>) =>
     this.restService.request<any, UserPreferenceDto>({
       method: 'PUT',
       headers: { Accept: 'application/json' },
       url: '/api/app/user-preference/mine',
+      body: input,
+    },
+    { apiName: this.apiName,...config });
+  
+
+  updateMyPhoto = (input: UpdateProfilePhotoDto, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, ProfilePhotoDto>({
+      method: 'PUT',
+      headers: { Accept: 'application/json' },
+      url: '/api/app/user-preference/my-photo',
       body: input,
     },
     { apiName: this.apiName,...config });

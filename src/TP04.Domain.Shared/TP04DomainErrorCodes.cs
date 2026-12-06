@@ -18,4 +18,8 @@ public static class TP04DomainErrorCodes
     public const string UserPreferenceTooManyIngredients = "TP04:UserPreference:TooManyIngredients";
     public const string UserPreferenceIngredientTooLong = "TP04:UserPreference:IngredientTooLong";
     public const string UserPreferenceInvalidIngredient = "TP04:UserPreference:InvalidIngredient";
+
+    // TP final (RF-02): foto de perfil por URL.
+    public const string UserPreferenceInvalidProfilePhotoUrl = "TP04:UserPreference:InvalidProfilePhotoUrl";
+    public const string UserPreferenceProfilePhotoUrlTooLong = "TP04:UserPreference:ProfilePhotoUrlTooLong";
 }
