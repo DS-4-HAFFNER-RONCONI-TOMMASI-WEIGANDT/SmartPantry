@@ -3446,6 +3446,29 @@
               "name": "IProductAppService",
               "methods": [
                 {
+                  "name": "SaveFromExternalAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.Products.SaveExternalProductDto, TP04.Application.Contracts",
+                      "type": "TP04.Products.SaveExternalProductDto",
+                      "typeSimple": "TP04.Products.SaveExternalProductDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.Products.SaveExternalProductResultDto",
+                    "typeSimple": "TP04.Products.SaveExternalProductResultDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
                   "name": "GetAsync",
                   "parametersOnMethod": [
                     {
@@ -3922,6 +3945,66 @@
                 }
               ],
               "implementFrom": "Volo.Abp.Application.Services.IUpdateAppService<TP04.Products.ProductDto,System.Guid,TP04.Products.UpdateProductDto>",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "SaveFromExternalAsyncByInput": {
+              "uniqueName": "SaveFromExternalAsyncByInput",
+              "name": "SaveFromExternalAsync",
+              "httpMethod": "POST",
+              "url": "api/app/product/save-from-external",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.Products.SaveExternalProductDto, TP04.Application.Contracts",
+                  "type": "TP04.Products.SaveExternalProductDto",
+                  "typeSimple": "TP04.Products.SaveExternalProductDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.Products.SaveExternalProductDto",
+                  "typeSimple": "TP04.Products.SaveExternalProductDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.Products.SaveExternalProductResultDto",
+                "typeSimple": "TP04.Products.SaveExternalProductResultDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Products.IProductAppService",
               "summary": null,
               "remarks": null,
               "description": null,
@@ -10167,6 +10250,96 @@
           "maximum": null,
           "regex": null,
           "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Products.SaveExternalProductDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "Barcode",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": true,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": "^\\s*[0-9]{8,14}\\s*$",
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Products.SaveExternalProductResultDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "Status",
+          "jsonName": null,
+          "type": "TP04.ExternalProducts.ExternalProductLookupStatus",
+          "typeSimple": "enum",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "Product",
+          "jsonName": null,
+          "type": "TP04.Products.ProductDto",
+          "typeSimple": "TP04.Products.ProductDto",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "AlreadyExisted",
+          "jsonName": null,
+          "type": "System.Boolean",
+          "typeSimple": "boolean",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
           "summary": null,
           "description": null,
           "displayName": null
