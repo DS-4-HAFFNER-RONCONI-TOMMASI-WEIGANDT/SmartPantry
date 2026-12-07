@@ -26,6 +26,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(ExternalProductSearchAppService))] // RF-06 (TP final F1-3)
         [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppServices_Should_Require_Authentication(Type appServiceType)
         {
@@ -39,6 +40,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(ExternalProductSearchAppService))] // RF-06 (TP final F1-3)
         [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppServices_Should_Not_Require_Admin_Permissions(Type appServiceType)
         {
@@ -56,6 +58,7 @@ namespace TP04.Security
         [InlineData(typeof(ExternalProductLookupAppService))] // RF-05
         [InlineData(typeof(ProductAppService))]               // RF-08
         [InlineData(typeof(PantryItemAppService))]            // RF-10 / RF-11 (TP10)
+        [InlineData(typeof(ExternalProductSearchAppService))] // RF-06 (TP final F1-3)
         [InlineData(typeof(UserPreferenceAppService))]        // RF-03 (TP final)
         public void Own_AppService_Methods_Should_Not_Allow_Anonymous(Type appServiceType)
         {

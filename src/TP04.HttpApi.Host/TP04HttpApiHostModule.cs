@@ -159,6 +159,17 @@ public class TP04HttpApiHostModule : AbpModule
             client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         });
+        var searchBaseUrl = options.SearchBaseUrl.EndsWith('/') ? options.SearchBaseUrl : options.SearchBaseUrl + "/";
+
+        context.Services.AddHttpClient<
+            IExternalProductSearchClient,
+            OpenFoodFactsSearchClient>(client =>
+        {
+            client.BaseAddress = new Uri(searchBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        });
     }
 
     private void ConfigureStudio(IHostEnvironment hostingEnvironment)
