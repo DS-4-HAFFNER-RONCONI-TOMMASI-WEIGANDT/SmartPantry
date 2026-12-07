@@ -55,7 +55,7 @@ export const FIELD = {
  * - Dato faltante (RF-09): si el campo está en missingFields (o vino vacío) se muestra
  *   "No disponible"; nunca se inventa un valor.
  * - Regla 1: leyenda de la fuente y aviso de que no es consejo médico.
- * - La plantilla deja dos contenedores vacíos señalizados: acciones (Frente 2) y
+ * - La plantilla tiene dos contenedores señalizados: acciones (RF-08 / RF-10) y
  *   advertencia de preferencias (Frente 3), para que cada frente agregue lo suyo sin conflictos.
  *
  * TP final - Acciones (RF-08 / RF-10):
