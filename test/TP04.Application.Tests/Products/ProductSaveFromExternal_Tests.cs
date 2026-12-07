@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NSubstitute;
 using Shouldly;
@@ -128,6 +129,28 @@ namespace TP04.Products
             var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
 
             result.Product!.Name.ShouldBe(Barcode);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Truncated_Data_And_Not_Fail_When_Provider_Data_Is_Too_Long()
+        {
+            // Nombre de 151 caracteres, marca de 101 y categorías de más de 2000: antes lanzaba
+            // ArgumentException (HTTP 500). Ahora se guarda recortado.
+            var product = CompleteProduct(Barcode);
+            product.Name = new string('A', 100) + new string('B', 51);
+            product.Brand = new string('M', 101);
+            product.Categories = Enumerable.Range(1, 300).Select(i => $"Categoria numero {i:000}").ToList();
+            ProviderReturns(Barcode, product);
+
+            var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            result.Status.ShouldBe(ExternalProductLookupStatus.Found);
+            result.Product.ShouldNotBeNull();
+            result.Product.Name.Length.ShouldBe(ProductConsts.MaxNameLength);
+            result.Product.Brand!.Length.ShouldBe(ProductConsts.MaxBrandLength);
+            result.Product.Categories!.Count.ShouldBeGreaterThan(0);
+            result.Product.Categories.Count.ShouldBeLessThan(300);
+            (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
         }
 
         // ---------------------------------------------------------------------
