@@ -180,7 +180,34 @@
 
               <!-- FRENTE 2: acciones (RF-08 / RF-10). Acá van los botones "Guardar" y
                    "Agregar a mi despensa" que agrega el Frente 2. No poner otra cosa acá. -->
-              <div class="external-product-detail__actions d-flex flex-wrap gap-2" data-test="detail-actions-slot"></div>
+              <div class="external-product-detail__actions d-flex flex-wrap gap-2" data-test="detail-actions-slot">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  data-test="detail-save"
+                  [disabled]="savingProduct()"
+                  (click)="saveProduct()"
+                >
+                  <i class="fa fa-bookmark me-1" aria-hidden="true"></i>
+                  {{ '::ProductSave:Save' | abpLocalization }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  data-test="detail-add-to-pantry"
+                  [disabled]="savingProduct()"
+                  (click)="openAddToPantry()"
+                >
+                  <i class="fa fa-plus me-1" aria-hidden="true"></i>
+                  {{ '::AddToPantry:Open' | abpLocalization }}
+                </button>
+                @if (addedToPantry()) {
+                  <a class="btn btn-link btn-sm" routerLink="/pantry" data-test="detail-go-to-pantry">
+                    <i class="fa fa-arrow-right me-1" aria-hidden="true"></i>
+                    {{ '::AddToPantry:GoToPantry' | abpLocalization }}
+                  </a>
+                }
+              </div>
             </div>
           </div>
         }
@@ -197,3 +224,15 @@
     <div>{{ '::ExternalProduct:MedicalDisclaimer' | abpLocalization }}</div>
   </div>
 </div>
+
+<!-- RF-10: modal "Agregar a mi despensa". Se crea al abrirlo y se quita al
+     cerrarlo, así cada vez empieza con el formulario vacío. -->
+@if (isAddModalOpen()) {
+  <app-add-to-pantry
+    [barcode]="barcode()"
+    [productId]="savedProductId()"
+    [productName]="productTitle()"
+    (added)="onAddedToPantry($event)"
+    (closed)="isAddModalOpen.set(false)"
+  />
+}
