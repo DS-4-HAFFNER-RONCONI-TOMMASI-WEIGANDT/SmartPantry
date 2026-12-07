@@ -1,4 +1,5 @@
 import type { AuditedEntityDto } from '@abp/ng.core';
+import type { ExternalProductLookupStatus } from '../external-products/external-product-lookup-status.enum';
 
 export interface CreateProductDto {
   barcode: string;
@@ -17,6 +18,16 @@ export interface ProductDto extends AuditedEntityDto<string> {
   nutriScore?: string | null;
   novaGroup?: number | null;
   externalDataUpdatedAt?: string | null;
+}
+
+export interface SaveExternalProductDto {
+  barcode: string;
+}
+
+export interface SaveExternalProductResultDto {
+  status?: ExternalProductLookupStatus;
+  product?: ProductDto | null;
+  alreadyExisted?: boolean;
 }
 
 export interface UpdateProductDto {

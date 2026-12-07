@@ -1,4 +1,7 @@
-﻿using Volo.Abp.BackgroundWorkers;
+﻿using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using TP04.ExternalProducts;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Modularity;
 
 namespace TP04;
@@ -18,5 +21,12 @@ public class TP04ApplicationTestModule : AbpModule
         {
             options.IsEnabled = false;
         });
+
+        // TP final (RF-08): el cliente real de Open Food Facts solo se registra en el
+        // Host. Las pruebas usan un mock de NSubstitute (sin Internet): cada prueba lo
+        // pide con GetRequiredService<IExternalProductCatalogClient>() y le dice qué
+        // devolver. Sin este registro, ProductAppService (que usa ExternalCatalogGateway)
+        // no se podría crear en ninguna prueba.
+        context.Services.AddSingleton(Substitute.For<IExternalProductCatalogClient>());
     }
 }
