@@ -1,4 +1,5 @@
 import type { ExternalProductLookupStatus } from './external-product-lookup-status.enum';
+import type { PagedResultRequestDto } from '@abp/ng.core';
 
 export interface ExternalProductLookupResultDto {
   status?: ExternalProductLookupStatus;
@@ -16,4 +17,23 @@ export interface ExternalProductLookupResultDto {
 
 export interface ExternalProductSearchDto {
   barcode: string;
+}
+
+export interface ExternalProductSearchResultDto {
+  status?: ExternalProductLookupStatus;
+  totalCount?: number;
+  items?: ExternalProductSummaryDto[];
+}
+
+export interface ExternalProductSummaryDto {
+  barcode?: string;
+  name?: string | null;
+  brand?: string | null;
+  imageUrl?: string | null;
+  nutriScore?: string | null;
+}
+
+export interface ExternalProductTextSearchDto extends PagedResultRequestDto {
+  text: string;
+  maxResultCount?: number;
 }
