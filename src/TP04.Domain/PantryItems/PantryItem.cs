@@ -108,6 +108,47 @@ namespace TP04.PantryItems
             Status = PantryItemStatus.Consumed;
         }
 
+        /// <summary>
+        /// RF-13: estado de vencimiento del ítem para la pantalla. Usa la misma regla que
+        /// ExpirationWarningManager (RF-15); por eso "hoy" y el umbral se reciben como
+        /// parámetros (ver ExpirationCalendar para el criterio de fecha):
+        ///  - sin fecha                              -> NoDate
+        ///  - consumido (historial, regla 6)         -> Ok: nunca se advierte
+        ///  - fecha anterior a hoy                   -> Expired
+        ///  - fecha hasta hoy + umbral (incluida)    -> ExpiringSoon
+        ///  - fecha posterior                        -> Ok
+        /// Una prueba comprueba que coincide con las advertencias que crea el worker.
+        /// </summary>
+        public PantryItemExpirationState GetExpirationState(DateOnly today, int thresholdDays)
+        {
+            if (thresholdDays < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(thresholdDays), "El umbral de vencimiento no puede ser negativo.");
+            }
+
+            if (ExpirationDate is null)
+            {
+                return PantryItemExpirationState.NoDate;
+            }
+
+            if (Status == PantryItemStatus.Consumed)
+            {
+                return PantryItemExpirationState.Ok;
+            }
+
+            var expirationDate = ExpirationDate.Value;
+
+            if (expirationDate < today)
+            {
+                return PantryItemExpirationState.Expired;
+            }
+
+            return expirationDate <= today.AddDays(thresholdDays)
+                ? PantryItemExpirationState.ExpiringSoon
+                : PantryItemExpirationState.Ok;
+        }
+
         private static decimal? NormalizeQuantity(decimal? quantity)
         {
             if (quantity < 0)

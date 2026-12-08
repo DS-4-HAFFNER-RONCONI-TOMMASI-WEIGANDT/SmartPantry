@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
 using TP04.Products;
@@ -325,6 +326,46 @@ namespace TP04.PantryItems
 
             result.Created.ShouldBe(3);
             (await _pantryWarningRepository.GetCountAsync()).ShouldBe(3);
+        }
+
+        // ---------------------------------------------------------------------
+        // Consistencia con el estado que ve el usuario (RF-13)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task Worker_Warnings_Should_Match_Item_Expiration_State()
+        {
+            // La pantalla calcula PantryItem.GetExpirationState con la misma regla que este
+            // worker (la consulta del worker se traduce a SQL y no puede reutilizar ese
+            // método). Esta prueba evita que las dos reglas se desalineen.
+            var items = new List<PantryItem>();
+            foreach (var days in new[] { -5, -1, 0, 1, 2, 3, 4, 10 })
+            {
+                items.Add(await CreateItemAsync(Today.AddDays(days)));
+            }
+
+            items.Add(await CreateItemAsync(null));
+            items.Add(await CreateItemAsync(Today.AddDays(-2), consumed: true));
+
+            await _expirationWarningManager.ProcessAsync(Today);
+
+            var warnings = await _pantryWarningRepository.GetListAsync(w => w.IsActive);
+
+            foreach (var item in items)
+            {
+                var state = item.GetExpirationState(Today, ExpirationWarningConsts.DefaultThresholdDays);
+                var warning = warnings.SingleOrDefault(w => w.PantryItemId == item.Id);
+
+                var shouldWarn = state == PantryItemExpirationState.ExpiringSoon
+                                 || state == PantryItemExpirationState.Expired;
+
+                (warning != null).ShouldBe(shouldWarn, $"Vencimiento {item.ExpirationDate} ({state})");
+
+                if (warning != null)
+                {
+                    warning.IsExpired.ShouldBe(state == PantryItemExpirationState.Expired);
+                }
+            }
         }
 
         // ---------------------------------------------------------------------
