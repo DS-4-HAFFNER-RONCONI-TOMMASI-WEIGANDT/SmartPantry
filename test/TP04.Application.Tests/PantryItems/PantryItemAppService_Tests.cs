@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using TP04.Products;
 using Volo.Abp;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Modularity;
@@ -303,8 +304,70 @@ namespace TP04.PantryItems
         }
 
         // ---------------------------------------------------------------------
+        // Estado de vencimiento (RF-13)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task GetList_Should_Return_Expiration_State_For_Each_Item()
+        {
+            var today = GetToday();
+            var threshold = ExpirationWarningConsts.DefaultThresholdDays;
+
+            await CreateItemAsync(CurrentUserId, "Sin fecha");
+            await CreateItemAsync(CurrentUserId, "Lejano", today.AddDays(threshold + 1));
+            await CreateItemAsync(CurrentUserId, "Limite", today.AddDays(threshold));
+            await CreateItemAsync(CurrentUserId, "Hoy", today);
+            await CreateItemAsync(CurrentUserId, "Vencido", today.AddDays(-1));
+            await CreateItemAsync(CurrentUserId, "Consumido vencido", today.AddDays(-5), consumed: true);
+
+            var result = await _pantryItemAppService.GetListAsync(new GetPantryItemListDto());
+
+            StateOf(result, "Sin fecha").ShouldBe(PantryItemExpirationState.NoDate);
+            StateOf(result, "Lejano").ShouldBe(PantryItemExpirationState.Ok);
+            StateOf(result, "Limite").ShouldBe(PantryItemExpirationState.ExpiringSoon);
+            StateOf(result, "Hoy").ShouldBe(PantryItemExpirationState.ExpiringSoon);
+            StateOf(result, "Vencido").ShouldBe(PantryItemExpirationState.Expired);
+            StateOf(result, "Consumido vencido").ShouldBe(PantryItemExpirationState.Ok);
+        }
+
+        [Fact]
+        public async Task Create_Should_Return_ExpiringSoon_State_When_Item_Expires_Tomorrow()
+        {
+            var product = await CreateProductAsync("Yogur");
+
+            var created = await _pantryItemAppService.CreateAsync(new CreatePantryItemDto
+            {
+                ProductId = product.Id,
+                ExpirationDate = GetToday().AddDays(1)
+            });
+
+            created.ExpirationState.ShouldBe(PantryItemExpirationState.ExpiringSoon);
+        }
+
+        [Fact]
+        public async Task MarkAsConsumed_Should_Return_Ok_State_Even_If_Item_Was_About_To_Expire()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Queso", GetToday().AddDays(1));
+
+            var consumed = await _pantryItemAppService.MarkAsConsumedAsync(item.Id);
+
+            consumed.ExpirationState.ShouldBe(PantryItemExpirationState.Ok);
+        }
+
+        // ---------------------------------------------------------------------
         // Ayudas
         // ---------------------------------------------------------------------
+
+        // "Hoy" con el mismo criterio que el servicio y el worker (fecha de Argentina).
+        private static DateOnly GetToday()
+        {
+            return ExpirationCalendar.GetToday(DateTime.UtcNow, ExpirationWarningConsts.DefaultTimeZoneId);
+        }
+
+        private static PantryItemExpirationState StateOf(PagedResultDto<PantryItemDto> result, string productName)
+        {
+            return result.Items.Single(i => i.ProductName == productName).ExpirationState;
+        }
 
         private Guid CurrentUserId => _currentUser.GetId();
 
