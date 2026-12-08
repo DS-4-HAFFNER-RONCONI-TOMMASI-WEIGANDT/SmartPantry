@@ -22,5 +22,10 @@ namespace TP04.PantryItems
         /// Cada cuánto se ejecuta el worker periódico.
         /// </summary>
         public const int DefaultWorkerPeriodMinutes = 60;
+
+        /// <summary>
+        /// Máximo de advertencias activas que devuelve la API para "Mi despensa" (HU-04).
+        /// </summary>
+        public const int MaxListedWarnings = 50;
     }
 }
