@@ -27,5 +27,11 @@ namespace TP04.PantryItems
         public DateOnly? ExpirationDate { get; set; }
 
         public PantryItemStatus Status { get; set; }
+
+        /// <summary>
+        /// RF-13: NoDate, Ok, ExpiringSoon o Expired. Se calcula al consultar con la misma
+        /// regla del worker de vencimientos (umbral y fecha de Argentina), no se guarda.
+        /// </summary>
+        public PantryItemExpirationState ExpirationState { get; set; }
     }
 }

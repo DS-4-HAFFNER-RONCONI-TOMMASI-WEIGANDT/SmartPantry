@@ -15,8 +15,11 @@ import { NgbPagination } from '@ng-bootstrap/ng-bootstrap';
 import { EMPTY, Observable, catchError, finalize, tap } from 'rxjs';
 import {
   PantryItemDto,
+  PantryItemExpirationState,
   PantryItemService,
   PantryItemStatus,
+  PantryWarningDto,
+  PantryWarningService,
   UpdatePantryItemDto,
 } from '../proxy/pantry-items';
 import { PANTRY_ITEM_RULES, expirationDateValidator } from './pantry-item.validators';
@@ -41,6 +44,9 @@ export interface PantryPage {
  * - El listado es paginado en el servidor, por eso se usa ListService.
  * - Que cada usuario vea y modifique sólo sus ítems lo garantiza el servidor
  *   (ICurrentUser + 404 para ítems ajenos). Ocultar botones no es seguridad.
+ * - RF-13 / HU-04: cada ítem muestra una insignia "Por vencer" o "Vencido" (estado que
+ *   calcula el servidor con la regla del worker) y, arriba de la lista, un panel con las
+ *   advertencias activas que generó el worker (RF-15).
  */
 @Component({
   selector: 'app-pantry',
@@ -62,11 +68,13 @@ export interface PantryPage {
 export class PantryComponent {
   readonly list = inject(ListService);
   private readonly pantryItemService = inject(PantryItemService);
+  private readonly pantryWarningService = inject(PantryWarningService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly toaster = inject(ToasterService);
   private readonly fb = inject(FormBuilder);
 
   readonly status = PantryItemStatus;
+  readonly expirationState = PantryItemExpirationState;
   readonly rules = PANTRY_ITEM_RULES;
 
   // --- Listado -------------------------------------------------------------
@@ -75,6 +83,10 @@ export class PantryComponent {
   readonly filter = signal<PantryFilter>('active');
   /** Ítem con una acción (consumir / eliminar) en curso, para deshabilitar sus botones. */
   readonly busyItemId = signal<string | null>(null);
+
+  // --- Advertencias (RF-15) ---------------------------------------------------
+  /** Advertencias activas del usuario. Vacío si no hay o si no se pudieron cargar. */
+  readonly warnings = signal<PantryWarningDto[]>([]);
 
   // --- Edición ---------------------------------------------------------------
   readonly isModalOpen = signal(false);
@@ -100,6 +112,8 @@ export class PantryComponent {
       .hookToQuery(query => this.loadPage(query))
       .pipe(takeUntilDestroyed())
       .subscribe();
+
+    this.loadWarnings();
   }
 
   // --- Listado -------------------------------------------------------------
@@ -116,6 +130,7 @@ export class PantryComponent {
 
   retry(): void {
     this.list.get();
+    this.loadWarnings();
   }
 
   private loadPage(query: ABP.PageQueryParams): Observable<PagedResultDto<PantryItemDto>> {
@@ -140,6 +155,15 @@ export class PantryComponent {
           return EMPTY;
         }),
       );
+  }
+
+  private loadWarnings(): void {
+    // El panel es secundario: si falla, no se muestra y la lista sigue funcionando.
+    // skipHandleError evita que ABP abra además su diálogo de error.
+    this.pantryWarningService.getMyActiveList({ skipHandleError: true }).subscribe({
+      next: result => this.warnings.set(result.items ?? []),
+      error: () => this.warnings.set([]),
+    });
   }
 
   private showResult(result: PagedResultDto<PantryItemDto>): void {
@@ -250,6 +274,7 @@ export class PantryComponent {
             messageLocalizationParams: [item.productName ?? ''],
           });
           this.list.get();
+          this.loadWarnings();
         },
         error: () => undefined, // mensaje del manejador de errores de ABP
       });
@@ -281,6 +306,7 @@ export class PantryComponent {
             next: () => {
               this.toaster.success('::Pantry:DeletedSuccessfully');
               this.list.get();
+              this.loadWarnings();
             },
             error: () => undefined, // mensaje del manejador de errores de ABP
           });

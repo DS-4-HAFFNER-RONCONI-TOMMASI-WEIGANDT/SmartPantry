@@ -22,6 +22,27 @@
   </div>
 
   <div class="card-body">
+    <!-- RF-15 / HU-04: advertencias activas que generó el worker. Sin advertencias, no se muestra. -->
+    @if (warnings().length) {
+      <div class="alert alert-warning" role="alert" data-test="pantry-warnings">
+        <div class="fw-semibold mb-1" data-test="pantry-warnings-title">
+          <i class="fa fa-triangle-exclamation me-1" aria-hidden="true"></i>
+          {{ '::Pantry:Warnings:Title' | abpLocalization: warnings().length.toString() }}
+        </div>
+        <ul class="mb-0 ps-3">
+          @for (warning of warnings(); track warning.id) {
+            <li data-test="pantry-warning">
+              <span class="fw-semibold text-break">{{ warning.productName }}</span>:
+              {{
+                (warning.isExpired ? '::Pantry:Warnings:Expired' : '::Pantry:Warnings:ExpiringSoon')
+                  | abpLocalization: ((warning.expirationDate | date: 'mediumDate') ?? '')
+              }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     @switch (state()) {
       @case ('loading') {
         <div class="text-center text-muted py-4" role="status" data-test="pantry-loading">
@@ -70,6 +91,16 @@
                     @if (item.status === status.Consumed) {
                       <span class="badge bg-secondary ms-1" data-test="pantry-item-consumed">
                         {{ '::Pantry:Status:Consumed' | abpLocalization }}
+                      </span>
+                    }
+                    <!-- RF-13: el estado lo calcula el servidor; los consumidos nunca se marcan. -->
+                    @if (item.expirationState === expirationState.Expired) {
+                      <span class="badge bg-danger ms-1" data-test="pantry-item-expired">
+                        {{ '::Pantry:Expiration:Expired' | abpLocalization }}
+                      </span>
+                    } @else if (item.expirationState === expirationState.ExpiringSoon) {
+                      <span class="badge bg-warning text-dark ms-1" data-test="pantry-item-expiring">
+                        {{ '::Pantry:Expiration:ExpiringSoon' | abpLocalization }}
                       </span>
                     }
                   </div>
