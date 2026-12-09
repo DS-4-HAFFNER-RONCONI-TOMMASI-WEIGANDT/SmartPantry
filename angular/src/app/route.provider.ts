@@ -38,5 +38,21 @@ function configureRoutes() {
         order: 2,
         layout: eLayoutType.application,
       },
+      {
+        // TP final (RF-03): coincide con la ruta 'preferences' de app.routes.ts.
+        path: '/preferences',
+        name: '::Menu:Preferences',
+        iconClass: 'fas fa-sliders-h',
+        order: 4,
+        layout: eLayoutType.application,
+      },
+      {
+        // TP final (RF-02): coincide con la ruta 'profile/photo' de app.routes.ts.
+        path: '/profile/photo',
+        name: '::Menu:ProfilePhoto',
+        iconClass: 'fas fa-user-circle',
+        order: 5,
+        layout: eLayoutType.application,
+      },
   ]);
 }

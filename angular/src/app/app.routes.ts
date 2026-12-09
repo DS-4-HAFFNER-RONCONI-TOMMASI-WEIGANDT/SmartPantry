@@ -40,4 +40,30 @@ export const APP_ROUTES: Routes = [
     loadComponent: () => import('./pantry/pantry.component').then(c => c.PantryComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final F1-2 (RF-07): detalle de un producto de Open Food Facts por código de
+    // barras. Solo pide sesión (authGuard); el backend vuelve a exigir [Authorize].
+    path: 'products/external/:barcode',
+    loadComponent: () =>
+      import('./products/external-product-detail/external-product-detail.component').then(
+        c => c.ExternalProductDetailComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  {
+    // TP final (RF-03): "Mis preferencias". Igual que 'pantry': solo pide sesión.
+    // Las preferencias son siempre las del usuario actual (lo decide el servidor).
+    path: 'preferences',
+    loadComponent: () =>
+      import('./preferences/preferences.component').then(c => c.PreferencesComponent),
+    canActivate: [authGuard],
+  },
+  {
+    // TP final (RF-02): "Mi foto de perfil". Solo pide sesión: la foto es siempre la
+    // del usuario actual (lo decide el servidor).
+    path: 'profile/photo',
+    loadComponent: () =>
+      import('./profile-photo/profile-photo.component').then(c => c.ProfilePhotoComponent),
+    canActivate: [authGuard],
+  },
 ];

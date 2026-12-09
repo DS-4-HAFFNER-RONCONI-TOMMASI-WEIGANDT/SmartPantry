@@ -1,0 +1,237 @@
+<div class="card">
+  <div class="card-header">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h5 class="card-title mb-0">{{ '::ExternalProduct:Title' | abpLocalization }}</h5>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-test="detail-back" (click)="back()">
+        <i class="fa fa-arrow-left me-1" aria-hidden="true"></i>
+        {{ '::ExternalProduct:Back' | abpLocalization }}
+      </button>
+    </div>
+  </div>
+
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="detail-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::ExternalProduct:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('invalid') {
+        <div class="alert alert-warning mb-0" role="alert" data-test="detail-invalid">
+          {{ '::ExternalProduct:InvalidBarcode' | abpLocalization: barcode() }}
+        </div>
+      }
+
+      @case ('notFound') {
+        <div class="alert alert-info mb-0" role="alert" data-test="detail-not-found">
+          {{ '::ExternalProduct:NotFound' | abpLocalization: barcode() }}
+        </div>
+      }
+
+      @case ('rateLimited') {
+        <div
+          class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="detail-rate-limited"
+        >
+          <span>{{ '::ExternalProduct:RateLimited' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-dark btn-sm" data-test="detail-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('unavailable') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="detail-unavailable"
+        >
+          <span>{{ '::ExternalProduct:Unavailable' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-test="detail-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="detail-error"
+        >
+          <span>{{ '::ExternalProduct:LoadError' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-test="detail-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('found') {
+        @if (product(); as p) {
+          <div class="row g-3" data-test="detail-found">
+            <div class="col-12 col-md-4">
+              @if (!isMissing(field.imageUrl) && p.imageUrl) {
+                <img
+                  class="external-product-detail__image"
+                  [src]="p.imageUrl"
+                  [alt]="p.name ?? ''"
+                  data-test="detail-image"
+                />
+              } @else {
+                <div class="external-product-detail__no-image text-muted" data-test="detail-no-image">
+                  <i class="fa fa-image me-1" aria-hidden="true"></i>
+                  {{ '::ExternalProduct:NoImage' | abpLocalization }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-8 external-product-detail__info">
+              <h4 class="text-break mb-1" data-test="detail-name">
+                @if (!isMissing(field.name) && p.name) {
+                  {{ p.name }}
+                } @else {
+                  <span class="text-muted">{{ '::ExternalProduct:NameNotAvailable' | abpLocalization }}</span>
+                }
+              </h4>
+
+              <dl class="external-product-detail__data mb-0">
+                <dt>{{ '::ExternalProduct:Brand' | abpLocalization }}</dt>
+                <dd data-test="detail-brand">
+                  @if (!isMissing(field.brand) && p.brand) {
+                    {{ p.brand }}
+                  } @else {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  }
+                </dd>
+
+                <dt>{{ '::ExternalProduct:Barcode' | abpLocalization }}</dt>
+                <dd data-test="detail-barcode">{{ p.barcode }}</dd>
+
+                <dt>{{ '::ExternalProduct:Categories' | abpLocalization }}</dt>
+                <dd data-test="detail-categories">
+                  @if (!isMissing(field.categories) && p.categories?.length) {
+                    {{ p.categories!.join(', ') }}
+                  } @else {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  }
+                </dd>
+
+                <dt>{{ '::ExternalProduct:Ingredients' | abpLocalization }}</dt>
+                <dd data-test="detail-ingredients">
+                  @if (!isMissing(field.ingredientsText) && p.ingredientsText) {
+                    {{ p.ingredientsText }}
+                  } @else {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  }
+                </dd>
+
+                <dt>{{ '::ExternalProduct:Allergens' | abpLocalization }}</dt>
+                <dd data-test="detail-allergens">
+                  @if (isMissing(field.allergenTags) || !p.allergenTags) {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  } @else if (allergens().length === 0) {
+                    <!-- Lista vacía (no null): tiene ingredientes y no se detectaron alérgenos. -->
+                    <span data-test="detail-no-allergens">
+                      {{ '::ExternalProduct:NoAllergensDetected' | abpLocalization }}
+                    </span>
+                  } @else {
+                    <ul class="list-inline mb-0">
+                      @for (allergen of allergens(); track allergen.tag) {
+                        <li class="list-inline-item badge bg-warning text-dark" data-test="detail-allergen">
+                          @if (allergen.localizationKey) {
+                            {{ allergen.localizationKey | abpLocalization }}
+                          } @else {
+                            {{ allergen.text }}
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </dd>
+
+                <dt>{{ '::ExternalProduct:NutriScore' | abpLocalization }}</dt>
+                <dd data-test="detail-nutriscore">
+                  @if (!isMissing(field.nutriScore) && nutriScore(); as grade) {
+                    <span class="nutri-score nutri-score--{{ grade }}">{{ grade.toUpperCase() }}</span>
+                  } @else {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  }
+                </dd>
+
+                <dt>{{ '::ExternalProduct:NovaGroup' | abpLocalization }}</dt>
+                <dd data-test="detail-nova">
+                  @if (!isMissing(field.novaGroup) && novaGroup(); as nova) {
+                    <span class="nova-group nova-group--{{ nova }}">{{ nova }}</span>
+                  } @else {
+                    <span class="text-muted">{{ '::ExternalProduct:NotAvailable' | abpLocalization }}</span>
+                  }
+                </dd>
+              </dl>
+
+              <!-- FRENTE 3: advertencia de preferencias (RF-12). Acá va el componente de
+                   advertencia que agrega el Frente 3. No poner otra cosa en este contenedor. -->
+              <div class="external-product-detail__warning" data-test="detail-warning-slot"></div>
+
+              <!-- Acciones (RF-08 / RF-10): botones "Guardar producto" y "Agregar a mi despensa". -->
+              <div class="external-product-detail__actions d-flex flex-wrap gap-2" data-test="detail-actions-slot">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  data-test="detail-save"
+                  [disabled]="savingProduct()"
+                  (click)="saveProduct()"
+                >
+                  <i class="fa fa-bookmark me-1" aria-hidden="true"></i>
+                  {{ '::ProductSave:Save' | abpLocalization }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  data-test="detail-add-to-pantry"
+                  [disabled]="savingProduct()"
+                  (click)="openAddToPantry()"
+                >
+                  <i class="fa fa-plus me-1" aria-hidden="true"></i>
+                  {{ '::AddToPantry:Open' | abpLocalization }}
+                </button>
+                @if (addedToPantry()) {
+                  <a class="btn btn-link btn-sm" routerLink="/pantry" data-test="detail-go-to-pantry">
+                    <i class="fa fa-arrow-right me-1" aria-hidden="true"></i>
+                    {{ '::AddToPantry:GoToPantry' | abpLocalization }}
+                  </a>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Regla de negocio 1: fuente de los datos y aviso de que no es consejo médico. -->
+  <div class="card-footer small text-muted" data-test="detail-legend">
+    <div>
+      <i class="fa fa-circle-info me-1" aria-hidden="true"></i>
+      {{ '::ExternalProduct:SourceLegend' | abpLocalization }}
+    </div>
+    <div>{{ '::ExternalProduct:MedicalDisclaimer' | abpLocalization }}</div>
+  </div>
+</div>
+
+<!-- RF-10: modal "Agregar a mi despensa". Se crea al abrirlo y se quita al
+     cerrarlo, así cada vez empieza con el formulario vacío. -->
+@if (isAddModalOpen()) {
+  <app-add-to-pantry
+    [barcode]="barcode()"
+    [productId]="savedProductId()"
+    [productName]="productTitle()"
+    (added)="onAddedToPantry($event)"
+    (closed)="isAddModalOpen.set(false)"
+  />
+}

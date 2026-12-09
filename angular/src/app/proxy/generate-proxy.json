@@ -3238,6 +3238,323 @@
             }
           }
         },
+        "TP04.Preferences.UserPreferenceAppService": {
+          "controllerName": "UserPreference",
+          "controllerGroupName": "UserPreference",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "TP04.Preferences.UserPreferenceAppService",
+          "summary": null,
+          "remarks": null,
+          "description": null,
+          "displayName": null,
+          "interfaces": [
+            {
+              "type": "TP04.Preferences.IUserPreferenceAppService",
+              "name": "IUserPreferenceAppService",
+              "methods": [
+                {
+                  "name": "GetMineAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "TP04.Preferences.UserPreferenceDto",
+                    "typeSimple": "TP04.Preferences.UserPreferenceDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
+                  "name": "UpdateMineAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.Preferences.UpdateUserPreferenceDto, TP04.Application.Contracts",
+                      "type": "TP04.Preferences.UpdateUserPreferenceDto",
+                      "typeSimple": "TP04.Preferences.UpdateUserPreferenceDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.Preferences.UserPreferenceDto",
+                    "typeSimple": "TP04.Preferences.UserPreferenceDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
+                  "name": "GetAvailableAllergensAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "System.Collections.Generic.List<System.String>",
+                    "typeSimple": "[string]",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
+                  "name": "GetMyPhotoAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "TP04.Preferences.ProfilePhotoDto",
+                    "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
+                  "name": "UpdateMyPhotoAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.Preferences.UpdateProfilePhotoDto, TP04.Application.Contracts",
+                      "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                      "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.Preferences.ProfilePhotoDto",
+                    "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetMineAsync": {
+              "uniqueName": "GetMineAsync",
+              "name": "GetMineAsync",
+              "httpMethod": "GET",
+              "url": "api/app/user-preference/mine",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "TP04.Preferences.UserPreferenceDto",
+                "typeSimple": "TP04.Preferences.UserPreferenceDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "UpdateMineAsyncByInput": {
+              "uniqueName": "UpdateMineAsyncByInput",
+              "name": "UpdateMineAsync",
+              "httpMethod": "PUT",
+              "url": "api/app/user-preference/mine",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.Preferences.UpdateUserPreferenceDto, TP04.Application.Contracts",
+                  "type": "TP04.Preferences.UpdateUserPreferenceDto",
+                  "typeSimple": "TP04.Preferences.UpdateUserPreferenceDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.Preferences.UpdateUserPreferenceDto",
+                  "typeSimple": "TP04.Preferences.UpdateUserPreferenceDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.Preferences.UserPreferenceDto",
+                "typeSimple": "TP04.Preferences.UserPreferenceDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "GetAvailableAllergensAsync": {
+              "uniqueName": "GetAvailableAllergensAsync",
+              "name": "GetAvailableAllergensAsync",
+              "httpMethod": "GET",
+              "url": "api/app/user-preference/available-allergens",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.Collections.Generic.List<System.String>",
+                "typeSimple": "[string]",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "GetMyPhotoAsync": {
+              "uniqueName": "GetMyPhotoAsync",
+              "name": "GetMyPhotoAsync",
+              "httpMethod": "GET",
+              "url": "api/app/user-preference/my-photo",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "TP04.Preferences.ProfilePhotoDto",
+                "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "UpdateMyPhotoAsyncByInput": {
+              "uniqueName": "UpdateMyPhotoAsyncByInput",
+              "name": "UpdateMyPhotoAsync",
+              "httpMethod": "PUT",
+              "url": "api/app/user-preference/my-photo",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.Preferences.UpdateProfilePhotoDto, TP04.Application.Contracts",
+                  "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "typeSimple": "TP04.Preferences.UpdateProfilePhotoDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.Preferences.ProfilePhotoDto",
+                "typeSimple": "TP04.Preferences.ProfilePhotoDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Preferences.IUserPreferenceAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            }
+          }
+        },
         "TP04.Products.ProductAppService": {
           "controllerName": "Product",
           "controllerGroupName": "Product",
@@ -3254,6 +3571,29 @@
               "type": "TP04.Products.IProductAppService",
               "name": "IProductAppService",
               "methods": [
+                {
+                  "name": "SaveFromExternalAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.Products.SaveExternalProductDto, TP04.Application.Contracts",
+                      "type": "TP04.Products.SaveExternalProductDto",
+                      "typeSimple": "TP04.Products.SaveExternalProductDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.Products.SaveExternalProductResultDto",
+                    "typeSimple": "TP04.Products.SaveExternalProductResultDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
                 {
                   "name": "GetAsync",
                   "parametersOnMethod": [
@@ -3731,6 +4071,66 @@
                 }
               ],
               "implementFrom": "Volo.Abp.Application.Services.IUpdateAppService<TP04.Products.ProductDto,System.Guid,TP04.Products.UpdateProductDto>",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "SaveFromExternalAsyncByInput": {
+              "uniqueName": "SaveFromExternalAsyncByInput",
+              "name": "SaveFromExternalAsync",
+              "httpMethod": "POST",
+              "url": "api/app/product/save-from-external",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.Products.SaveExternalProductDto, TP04.Application.Contracts",
+                  "type": "TP04.Products.SaveExternalProductDto",
+                  "typeSimple": "TP04.Products.SaveExternalProductDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.Products.SaveExternalProductDto",
+                  "typeSimple": "TP04.Products.SaveExternalProductDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.Products.SaveExternalProductResultDto",
+                "typeSimple": "TP04.Products.SaveExternalProductResultDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.Products.IProductAppService",
               "summary": null,
               "remarks": null,
               "description": null,
@@ -9630,6 +10030,186 @@
       "description": null,
       "displayName": null
     },
+    "TP04.Preferences.ProfilePhotoDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "PhotoUrl",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Preferences.UpdateProfilePhotoDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "PhotoUrl",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": 0,
+          "maxLength": 500,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Preferences.UpdateUserPreferenceDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "WatchedAllergens",
+          "jsonName": null,
+          "type": "[System.String]",
+          "typeSimple": "[string]",
+          "isRequired": true,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "WatchedIngredients",
+          "jsonName": null,
+          "type": "[System.String]",
+          "typeSimple": "[string]",
+          "isRequired": true,
+          "minLength": null,
+          "maxLength": 20,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "ShowAlerts",
+          "jsonName": null,
+          "type": "System.Boolean",
+          "typeSimple": "boolean",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Preferences.UserPreferenceDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "WatchedAllergens",
+          "jsonName": null,
+          "type": "[System.String]",
+          "typeSimple": "[string]",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "WatchedIngredients",
+          "jsonName": null,
+          "type": "[System.String]",
+          "typeSimple": "[string]",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "ShowAlerts",
+          "jsonName": null,
+          "type": "System.Boolean",
+          "typeSimple": "boolean",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
     "TP04.Products.CreateProductDto": {
       "baseType": null,
       "isEnum": false,
@@ -9854,6 +10434,96 @@
           "maximum": null,
           "regex": null,
           "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Products.SaveExternalProductDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "Barcode",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": true,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": "^\\s*[0-9]{8,14}\\s*$",
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.Products.SaveExternalProductResultDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "Status",
+          "jsonName": null,
+          "type": "TP04.ExternalProducts.ExternalProductLookupStatus",
+          "typeSimple": "enum",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "Product",
+          "jsonName": null,
+          "type": "TP04.Products.ProductDto",
+          "typeSimple": "TP04.Products.ProductDto",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "AlreadyExisted",
+          "jsonName": null,
+          "type": "System.Boolean",
+          "typeSimple": "boolean",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
           "summary": null,
           "description": null,
           "displayName": null

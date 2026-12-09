@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TP04.PantryItems;
@@ -87,6 +88,13 @@ namespace TP04.Products
         ///     código de barras como nombre visible (Name es obligatorio y no se inventa
         ///     un nombre, RF-09).
         ///
+        /// Decisión del grupo: si el proveedor manda un nombre, una marca o categorías más
+        /// largos que los límites de <see cref="ProductConsts"/>, se recortan en vez de
+        /// fallar con ArgumentException (que la API devolvería como HTTP 500). El nombre
+        /// recortado termina en "…" y las categorías se recortan por categoría entera.
+        /// Los ingredientes y los alérgenos NO se recortan: un dato cortado haría que la
+        /// advertencia de preferencias (RF-12) diga "sin coincidencias" por error.
+        ///
         /// Como CreateAsync, no inserta ni actualiza en el repositorio: lo hace quien
         /// llama, según <see cref="ExternalProductSaveResult.AlreadyExisted"/>. El índice
         /// único de la base sigue de respaldo si dos usuarios guardan el mismo código a
@@ -104,17 +112,19 @@ namespace TP04.Products
             // son el mismo producto.
             var normalizedBarcode = Product.NormalizeBarcode(barcode);
 
+            var fittedData = WithFittedCategories(externalData);
+
             var existing = await _productRepository.FindAsync(p => p.Barcode == normalizedBarcode);
             if (existing != null)
             {
-                existing.UpdateExternalData(externalData, DateTime.UtcNow);
+                existing.UpdateExternalData(fittedData, DateTime.UtcNow);
                 return new ExternalProductSaveResult(existing, alreadyExisted: true);
             }
 
-            var visibleName = string.IsNullOrWhiteSpace(name) ? normalizedBarcode : name;
+            var visibleName = FitName(string.IsNullOrWhiteSpace(name) ? normalizedBarcode : name);
 
-            var product = new Product(GuidGenerator.Create(), normalizedBarcode, visibleName, brand);
-            product.UpdateExternalData(externalData, DateTime.UtcNow);
+            var product = new Product(GuidGenerator.Create(), normalizedBarcode, visibleName, FitBrand(brand));
+            product.UpdateExternalData(fittedData, DateTime.UtcNow);
 
             return new ExternalProductSaveResult(product, alreadyExisted: false);
         }
@@ -141,6 +151,108 @@ namespace TP04.Products
             {
                 throw new BusinessException(TP04DomainErrorCodes.ProductInUse);
             }
+        }
+
+        private const string Ellipsis = "…";
+
+        /// <summary>Nombre recortado a <see cref="ProductConsts.MaxNameLength"/>, con "…" si se cortó.</summary>
+        private static string FitName(string name)
+        {
+            var trimmed = name.Trim();
+
+            if (trimmed.Length <= ProductConsts.MaxNameLength)
+            {
+                return trimmed;
+            }
+
+            var cut = CutText(trimmed, ProductConsts.MaxNameLength - Ellipsis.Length);
+            return cut.TrimEnd() + Ellipsis;
+        }
+
+        /// <summary>Marca recortada a <see cref="ProductConsts.MaxBrandLength"/>; vacía = null.</summary>
+        private static string? FitBrand(string? brand)
+        {
+            if (string.IsNullOrWhiteSpace(brand))
+            {
+                return null;
+            }
+
+            var trimmed = brand.Trim();
+
+            return trimmed.Length <= ProductConsts.MaxBrandLength
+                ? trimmed
+                : CutText(trimmed, ProductConsts.MaxBrandLength).TrimEnd();
+        }
+
+        /// <summary>
+        /// Copia los datos externos con las categorías ajustadas al límite. No modifica el
+        /// objeto recibido.
+        /// </summary>
+        private static ProductExternalData WithFittedCategories(ProductExternalData data)
+        {
+            return new ProductExternalData
+            {
+                ImageUrl = data.ImageUrl,
+                Categories = FitCategories(data.Categories),
+                IngredientsText = data.IngredientsText,
+                AllergenTags = data.AllergenTags,
+                NutriScore = data.NutriScore,
+                NovaGroup = data.NovaGroup
+            };
+        }
+
+        /// <summary>
+        /// Se queda con las primeras categorías que entran en
+        /// <see cref="ProductConsts.MaxCategoriesLength"/> una vez unidas con coma. Se corta
+        /// por categoría entera, nunca a mitad de una. Una categoría que por sí sola supera
+        /// el límite se descarta.
+        /// </summary>
+        private static List<string>? FitCategories(List<string>? categories)
+        {
+            if (categories is null)
+            {
+                return null;
+            }
+
+            var kept = new List<string>();
+            var joinedLength = 0;
+
+            foreach (var category in categories)
+            {
+                var item = category?.Trim();
+
+                if (string.IsNullOrEmpty(item) || item.Length > ProductConsts.MaxCategoriesLength)
+                {
+                    continue;
+                }
+
+                // +1 por la coma que separa de la categoría anterior.
+                var added = item.Length + (kept.Count > 0 ? 1 : 0);
+
+                if (joinedLength + added > ProductConsts.MaxCategoriesLength)
+                {
+                    break;
+                }
+
+                kept.Add(item);
+                joinedLength += added;
+            }
+
+            return kept;
+        }
+
+        /// <summary>
+        /// Corta el texto a lo sumo en <paramref name="length"/> caracteres sin partir un par
+        /// sustituto (por ejemplo, un emoji), que quedaría como texto inválido.
+        /// </summary>
+        private static string CutText(string text, int length)
+        {
+            if (length > 0 && length < text.Length && char.IsHighSurrogate(text[length - 1]))
+            {
+                length--;
+            }
+
+            return text.Substring(0, length);
         }
 
         private async Task CheckBarcodeIsUniqueAsync(string barcode, Guid? excludedProductId = null)

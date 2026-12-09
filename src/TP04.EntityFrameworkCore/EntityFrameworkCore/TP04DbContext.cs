@@ -19,6 +19,7 @@ using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using TP04.Products;
 using TP04.PantryItems;
 using TP04.IntegrationMetrics;
+using TP04.Preferences;
 
 namespace TP04.EntityFrameworkCore;
 
@@ -45,6 +46,9 @@ public class TP04DbContext :
 
     // HU-05: registro de llamadas al catálogo externo para las métricas.
     public DbSet<ExternalApiCallLog> ExternalApiCallLogs { get; set; }
+
+    // TP final (RF-03): preferencias alimentarias, una fila por usuario.
+    public DbSet<UserPreference> UserPreferences { get; set; }
 
     #region Entities from the modules
 
@@ -228,6 +232,34 @@ public class TP04DbContext :
 
             // El resumen de métricas siempre filtra por rango de fechas.
             b.HasIndex(x => x.OccurredAt);
+        });
+
+        // TP final (RF-03): preferencias alimentarias del usuario.
+        builder.Entity<UserPreference>(b =>
+        {
+            b.ToTable(TP04Consts.DbTablePrefix + "UserPreferences", TP04Consts.DbSchema);
+            b.ConfigureByConvention();
+
+            // Igual que en PantryItem: OwnerId es solo el Id del usuario, sin FK a Identity.
+            b.Property(x => x.OwnerId).IsRequired();
+
+            // Listas guardadas como texto separado por comas ("" = ninguna).
+            b.Property(x => x.WatchedAllergens)
+                .IsRequired()
+                .HasMaxLength(UserPreferenceConsts.MaxWatchedAllergensLength);
+
+            b.Property(x => x.WatchedIngredients)
+                .IsRequired()
+                .HasMaxLength(UserPreferenceConsts.MaxWatchedIngredientsLength);
+
+            b.Property(x => x.ShowAlerts).IsRequired();
+
+            // RF-02 (F3-4): se crea ahora para no necesitar otra migración.
+            b.Property(x => x.ProfilePhotoUrl)
+                .HasMaxLength(UserPreferenceConsts.MaxProfilePhotoUrlLength);
+
+            // Una sola fila de preferencias por usuario (regla de negocio 3).
+            b.HasIndex(x => x.OwnerId).IsUnique();
         });
     }
 }
