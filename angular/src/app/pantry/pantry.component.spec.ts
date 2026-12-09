@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { LIST_QUERY_DEBOUNCE_TIME, LocalizationPipe, PagedResultDto } from '@abp/ng.core';
+import {
+  LIST_QUERY_DEBOUNCE_TIME,
+  ListResultDto,
+  LocalizationPipe,
+  PagedResultDto,
+} from '@abp/ng.core';
 import {
   ButtonComponent,
   Confirmation,
@@ -20,7 +25,15 @@ import {
   ToasterService,
 } from '@abp/ng.theme.shared';
 import { NEVER, Observable, of, throwError } from 'rxjs';
-import { PantryItemDto, PantryItemService, PantryItemStatus } from '../proxy/pantry-items';
+import {
+  PantryItemDto,
+  PantryItemExpirationState,
+  PantryItemService,
+  PantryItemStatus,
+  PantryWarningDto,
+  PantryWarningService,
+  PantryWarningType,
+} from '../proxy/pantry-items';
 import { PantryComponent } from './pantry.component';
 import { expirationDateValidator, isValidIsoDate } from './pantry-item.validators';
 
@@ -89,6 +102,14 @@ type PantryItemServiceMock = {
   delete: ReturnType<typeof vi.fn>;
 };
 
+type PantryWarningServiceMock = {
+  getMyActiveList: ReturnType<typeof vi.fn>;
+};
+
+function warningsOf(items: PantryWarningDto[]): Observable<ListResultDto<PantryWarningDto>> {
+  return of({ items });
+}
+
 function page(items: PantryItemDto[]): Observable<PagedResultDto<PantryItemDto>> {
   return of({ items, totalCount: items.length });
 }
@@ -114,10 +135,15 @@ describe('PantryComponent', () => {
   let fixture: ComponentFixture<PantryComponent>;
   let component: PantryComponent;
   let service: PantryItemServiceMock;
+  let warningService: PantryWarningServiceMock;
   let confirmation: { warn: ReturnType<typeof vi.fn> };
   let toaster: { success: ReturnType<typeof vi.fn> };
 
-  async function create(getList: () => Observable<PagedResultDto<PantryItemDto>>) {
+  async function create(
+    getList: () => Observable<PagedResultDto<PantryItemDto>>,
+    getWarnings: () => Observable<ListResultDto<PantryWarningDto>> = () => warningsOf([]),
+  ) {
+    warningService = { getMyActiveList: vi.fn(getWarnings) };
     service = {
       getList: vi.fn(getList),
       update: vi.fn(() => of(MILK)),
@@ -131,6 +157,7 @@ describe('PantryComponent', () => {
       imports: [PantryComponent],
       providers: [
         { provide: PantryItemService, useValue: service },
+        { provide: PantryWarningService, useValue: warningService },
         { provide: ConfirmationService, useValue: confirmation },
         { provide: ToasterService, useValue: toaster },
         // Sin espera entre cambios de página y petición: la prueba es sincrónica.
@@ -395,6 +422,97 @@ describe('PantryComponent', () => {
     expect(query('pantry-edit')).toBeNull();
     expect(query('pantry-consume')).toBeNull();
     expect(query('pantry-delete')).not.toBeNull();
+  });
+  // -------------------------------------------------------------------------
+  // Vencimientos y advertencias (RF-13, HU-04, RF-15)
+  // -------------------------------------------------------------------------
+
+  it('muestra "Por vencer" o "Vencido" según el estado del ítem y nada en los demás (RF-13)', async () => {
+    const expiring: PantryItemDto = {
+      ...MILK,
+      id: 'item-3',
+      expirationState: PantryItemExpirationState.ExpiringSoon,
+    };
+    const expired: PantryItemDto = {
+      ...MILK,
+      id: 'item-4',
+      expirationState: PantryItemExpirationState.Expired,
+    };
+    const fine: PantryItemDto = { ...MILK, expirationState: PantryItemExpirationState.Ok };
+    const noDate: PantryItemDto = { ...RICE, expirationState: PantryItemExpirationState.NoDate };
+
+    await create(() => page([expiring, expired, fine, noDate]));
+
+    expect(queryAll('pantry-item-expiring').length).toBe(1);
+    expect(queryAll('pantry-item-expired').length).toBe(1);
+    expect(query('pantry-item-expiring')?.textContent).toContain('::Pantry:Expiration:ExpiringSoon');
+    expect(query('pantry-item-expired')?.textContent).toContain('::Pantry:Expiration:Expired');
+    // Los ítems en orden: solo el 1.º y el 2.º tienen insignia.
+    const items = queryAll('pantry-item');
+    expect(items[2].querySelector('.badge.bg-danger, .badge.bg-warning')).toBeNull();
+    expect(items[3].querySelector('.badge.bg-danger, .badge.bg-warning')).toBeNull();
+  });
+
+  it('muestra el panel de advertencias con la cantidad y el detalle (HU-04)', async () => {
+    const warnings: PantryWarningDto[] = [
+      {
+        id: 'w-1',
+        pantryItemId: 'item-1',
+        productName: 'Leche',
+        type: PantryWarningType.Expiration,
+        expirationDate: '2026-11-20',
+        isExpired: false,
+      },
+      {
+        id: 'w-2',
+        pantryItemId: 'item-2',
+        productName: 'Yogur',
+        type: PantryWarningType.Expiration,
+        expirationDate: '2026-11-05',
+        isExpired: true,
+      },
+    ];
+
+    await create(() => page([MILK]), () => warningsOf(warnings));
+
+    expect(query('pantry-warnings')).not.toBeNull();
+    expect(query('pantry-warnings-title')?.textContent).toContain('::Pantry:Warnings:Title(2)');
+
+    const rows = queryAll('pantry-warning');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('Leche');
+    expect(rows[0].textContent).toContain('::Pantry:Warnings:ExpiringSoon');
+    expect(rows[1].textContent).toContain('Yogur');
+    expect(rows[1].textContent).toContain('::Pantry:Warnings:Expired');
+  });
+
+  it('no muestra el panel cuando no hay advertencias', async () => {
+    await create(() => page([MILK]));
+
+    expect(query('pantry-warnings')).toBeNull();
+  });
+
+  it('si falla la carga de advertencias, oculta el panel y la lista sigue funcionando', async () => {
+    await create(() => page([MILK]), () => throwError(() => ({ status: 500 })));
+
+    expect(query('pantry-warnings')).toBeNull();
+    expect(component.state()).toBe('loaded');
+    expect(queryAll('pantry-item').length).toBe(1);
+  });
+
+  it('pide las advertencias al proxy manejando el error en la pantalla', async () => {
+    await create(() => page([MILK]));
+
+    expect(warningService.getMyActiveList).toHaveBeenCalledWith({ skipHandleError: true });
+  });
+
+  it('al marcar un ítem como consumido vuelve a pedir las advertencias', async () => {
+    await create(() => page([MILK]));
+
+    query('pantry-consume')!.click();
+    fixture.detectChanges();
+
+    expect(warningService.getMyActiveList).toHaveBeenCalledTimes(2);
   });
 });
 
