@@ -16,6 +16,15 @@ function configureRoutes() {
         layout: eLayoutType.application,
       },
       {
+        // TP final F1-4: "Buscar productos", justo después de Inicio. El path coincide
+        // con la ruta 'products/search' de app.routes.ts.
+        path: '/products/search',
+        name: '::Menu:ProductSearch',
+        iconClass: 'fas fa-search',
+        order: 2,
+        layout: eLayoutType.application,
+      },
+      {
         path: '/books',
         name: '::Menu:Books',
         iconClass: 'fas fa-book',
@@ -35,7 +44,7 @@ function configureRoutes() {
         path: '/pantry',
         name: '::Menu:Pantry',
         iconClass: 'fas fa-carrot',
-        order: 2,
+        order: 3,
         layout: eLayoutType.application,
       },
       {
