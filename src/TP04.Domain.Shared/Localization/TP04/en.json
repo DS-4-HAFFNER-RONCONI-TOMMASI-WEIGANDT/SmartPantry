@@ -138,6 +138,8 @@
     "Allergen:sulphur-dioxide-and-sulphites": "Sulphur dioxide and sulphites",
     "Allergen:lupin": "Lupin",
     "Allergen:molluscs": "Molluscs",
+    "IntegrationMetrics:Validation:FromAfterTo": "The \"from\" date cannot be later than the \"to\" date.",
+    "IntegrationMetrics:Validation:RangeTooLong": "The date range cannot exceed {0} days.",
     "Menu:Preferences": "My preferences",
     "Preferences:Disclaimer": "Alerts are informational only and are not a diagnosis.",
     "Preferences:Loading": "Loading your preferences...",

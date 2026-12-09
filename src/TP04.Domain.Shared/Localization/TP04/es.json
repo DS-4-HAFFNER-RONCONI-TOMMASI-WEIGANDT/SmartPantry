@@ -130,6 +130,8 @@
     "Allergen:sulphur-dioxide-and-sulphites": "Dióxido de azufre y sulfitos",
     "Allergen:lupin": "Lupino (altramuz)",
     "Allergen:molluscs": "Moluscos",
+    "IntegrationMetrics:Validation:FromAfterTo": "La fecha \"desde\" no puede ser posterior a la fecha \"hasta\".",
+    "IntegrationMetrics:Validation:RangeTooLong": "El rango de fechas no puede superar los {0} días.",
     "Menu:Preferences": "Mis preferencias",
     "Preferences:Disclaimer": "Las alertas son informativas y no constituyen un diagnóstico.",
     "Preferences:Loading": "Cargando sus preferencias...",

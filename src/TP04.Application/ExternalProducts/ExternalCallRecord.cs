@@ -7,7 +7,8 @@ namespace TP04.ExternalProducts;
 ///
 /// A propósito no tiene código de barras, texto buscado, usuario, tokens ni la
 /// respuesta del proveedor: las métricas solo necesitan qué se hizo, cómo terminó y
-/// cuánto tardó. Lo genera el Frente 1 y lo persiste el Frente 4.
+/// cuánto tardó. Lo genera la consulta al catálogo externo y lo persiste
+/// ExternalCallRecorder (#35).
 /// </summary>
 public class ExternalCallRecord
 {

@@ -18,6 +18,7 @@ using Volo.Abp.TenantManagement;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using TP04.Products;
 using TP04.PantryItems;
+using TP04.IntegrationMetrics;
 using TP04.Preferences;
 
 namespace TP04.EntityFrameworkCore;
@@ -42,6 +43,9 @@ public class TP04DbContext :
     public DbSet<PantryItem> PantryItems { get; set; }
 
     public DbSet<PantryWarning> PantryWarnings { get; set; }
+
+    // HU-05: registro de llamadas al catálogo externo para las métricas.
+    public DbSet<ExternalApiCallLog> ExternalApiCallLogs { get; set; }
 
     // TP final (RF-03): preferencias alimentarias, una fila por usuario.
     public DbSet<UserPreference> UserPreferences { get; set; }
@@ -212,6 +216,22 @@ public class TP04DbContext :
             b.HasIndex(x => new { x.PantryItemId, x.Type }).IsUnique();
 
             b.HasIndex(x => x.OwnerId);
+        });
+
+        // HU-05 / regla de negocio 5: una fila por llamada externa, sin datos del
+        // usuario ni de la búsqueda. Operation y Outcome se guardan como int.
+        builder.Entity<ExternalApiCallLog>(b =>
+        {
+            b.ToTable(TP04Consts.DbTablePrefix + "ExternalApiCallLogs", TP04Consts.DbSchema);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Operation).IsRequired();
+            b.Property(x => x.Outcome).IsRequired();
+            b.Property(x => x.DurationMs).IsRequired();
+            b.Property(x => x.OccurredAt).IsRequired();
+
+            // El resumen de métricas siempre filtra por rango de fechas.
+            b.HasIndex(x => x.OccurredAt);
         });
 
         // TP final (RF-03): preferencias alimentarias del usuario.
