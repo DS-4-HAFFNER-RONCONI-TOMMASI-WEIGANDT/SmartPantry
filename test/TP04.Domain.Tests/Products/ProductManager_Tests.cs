@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TP04.PantryItems;
+using TP04.Preferences;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Modularity;
@@ -386,21 +387,159 @@ namespace TP04.Products
             saved.Categories!.Length.ShouldBeLessThanOrEqualTo(ProductConsts.MaxCategoriesLength);
         }
 
+        // Ingredientes, alérgenos e imagen fuera de límite: no se recortan (un dato cortado
+        // alteraría las advertencias de RF-12) ni fallan (HTTP 500): se guardan como no informados.
+
         [Fact]
-        public async Task SaveFromExternalAsync_Should_Not_Truncate_Ingredients_Because_It_Would_Alter_Warnings()
+        public async Task SaveFromExternalAsync_Should_Save_Null_Ingredients_When_They_Exceed_The_Limit()
         {
-            // Decisión del grupo: los ingredientes no se recortan (RF-12). Si exceden el límite
-            // el dominio los rechaza en vez de guardar un dato cortado.
-            var tooLong = new string('i', ProductConsts.MaxIngredientsTextLength + 1);
-
-            await Should.ThrowAsync<ArgumentException>(async () =>
+            var data = new ProductExternalData
             {
-                await _productManager.SaveFromExternalAsync(
-                    "7790000000266", "Producto", null,
-                    new ProductExternalData { IngredientsText = tooLong });
-            });
+                ImageUrl = "https://images.openfoodfacts.org/front.jpg",
+                IngredientsText = TooLongIngredients(),
+                AllergenTags = new List<string> { "en:milk" },
+                NutriScore = "e"
+            };
 
-            (await CountByBarcodeAsync("7790000000266")).ShouldBe(0);
+            var result = await _productManager.SaveFromExternalAsync("7790000000266", "Producto", null, data);
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.IngredientsText.ShouldBeNull();
+
+            // El resto de los datos del proveedor se guarda igual.
+            saved.ImageUrl.ShouldBe("https://images.openfoodfacts.org/front.jpg");
+            saved.GetAllergenTags().ShouldBe(new[] { "en:milk" });
+            saved.NutriScore.ShouldBe("e");
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Null_Allergens_When_They_Exceed_The_Limit()
+        {
+            var data = new ProductExternalData
+            {
+                IngredientsText = "Azúcar, leche",
+                AllergenTags = TooManyAllergenTags(),
+                NovaGroup = 4
+            };
+
+            var result = await _productManager.SaveFromExternalAsync("7790000000267", "Producto", null, data);
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.AllergenTags.ShouldBeNull();
+            saved.GetAllergenTags().ShouldBeNull();
+            saved.IngredientsText.ShouldBe("Azúcar, leche");
+            saved.NovaGroup.ShouldBe(4);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Without_Image_When_ImageUrl_Exceeds_The_Limit()
+        {
+            var data = new ProductExternalData
+            {
+                ImageUrl = TooLongImageUrl(),
+                IngredientsText = "Azúcar, leche"
+            };
+
+            var result = await _productManager.SaveFromExternalAsync("7790000000268", "Producto", null, data);
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.ImageUrl.ShouldBeNull();
+            saved.IngredientsText.ShouldBe("Azúcar, leche");
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Everything_As_Null_When_All_Three_Exceed_The_Limit()
+        {
+            var data = new ProductExternalData
+            {
+                ImageUrl = TooLongImageUrl(),
+                IngredientsText = TooLongIngredients(),
+                AllergenTags = TooManyAllergenTags()
+            };
+
+            var result = await _productManager.SaveFromExternalAsync("7790000000269", "Producto", null, data);
+            await SaveResultAsync(result);
+
+            result.AlreadyExisted.ShouldBeFalse();
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.ImageUrl.ShouldBeNull();
+            saved.IngredientsText.ShouldBeNull();
+            saved.AllergenTags.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Keep_Valid_Data_When_Product_Exists_And_Provider_Sends_Data_Over_The_Limit()
+        {
+            var first = await _productManager.SaveFromExternalAsync(
+                "7790000000270", "Producto", null, ExternalData());
+            await SaveResultAsync(first);
+
+            // El proveedor ahora manda los tres datos fuera de límite, y un Nutri-Score nuevo.
+            var second = await _productManager.SaveFromExternalAsync(
+                "7790000000270", "Producto", null,
+                new ProductExternalData
+                {
+                    ImageUrl = TooLongImageUrl(),
+                    IngredientsText = TooLongIngredients(),
+                    AllergenTags = TooManyAllergenTags(),
+                    NutriScore = "a"
+                });
+            await SaveResultAsync(second);
+
+            second.AlreadyExisted.ShouldBeTrue();
+            var saved = await _productRepository.GetAsync(first.Product.Id);
+
+            // Lo que ya estaba guardado y era válido no se pisa...
+            saved.ImageUrl.ShouldBe("https://images.openfoodfacts.org/front.jpg");
+            saved.IngredientsText.ShouldBe("Azúcar, aceite vegetal, avellanas");
+            saved.GetAllergenTags().ShouldBe(new[] { "en:milk", "en:nuts" });
+
+            // ...y lo demás sí se actualiza.
+            saved.NutriScore.ShouldBe("a");
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Keep_Ingredients_Null_When_Product_Exists_Without_External_Data()
+        {
+            // Producto cargado a mano (sin datos externos) y proveedor con ingredientes fuera
+            // de límite: sigue sin informar, no queda una cadena vacía ni un dato cortado.
+            var existing = await CreateAndInsertAsync("7790000000271", "Producto manual");
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000271", "Producto", null,
+                new ProductExternalData { IngredientsText = TooLongIngredients() });
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(existing.Id);
+            saved.IngredientsText.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Make_The_Warning_NotVerifiable_When_Data_Exceeds_The_Limit()
+        {
+            // Regla de negocio 2: lo que no se pudo guardar es "no verificable", nunca "sin
+            // coincidencias" (que sería un falso negativo si se hubiera guardado el dato cortado).
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000272", "Producto", null,
+                new ProductExternalData
+                {
+                    IngredientsText = TooLongIngredients(),
+                    AllergenTags = TooManyAllergenTags()
+                });
+            await SaveResultAsync(result);
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            var evaluator = new PreferenceWarningEvaluator();
+
+            var byAllergen = evaluator.Evaluate(
+                new[] { "en:milk" }, null, saved.GetAllergenTags(), saved.IngredientsText);
+            var byIngredient = evaluator.Evaluate(
+                null, new[] { "leche" }, saved.GetAllergenTags(), saved.IngredientsText);
+
+            byAllergen.Status.ShouldBe(PreferenceCheckStatus.NotVerifiable);
+            byIngredient.Status.ShouldBe(PreferenceCheckStatus.NotVerifiable);
         }
 
         // ---------------------------------------------------------------------
@@ -495,6 +634,22 @@ namespace TP04.Products
         private async Task<int> CountByBarcodeAsync(string barcode)
         {
             return (await _productRepository.GetListAsync(p => p.Barcode == barcode)).Count;
+        }
+
+        private static string TooLongIngredients()
+        {
+            return new string('i', ProductConsts.MaxIngredientsTextLength + 1);
+        }
+
+        /// <summary>100 tags de 22 caracteres: unidos con coma pasan largamente los 1000 del límite.</summary>
+        private static List<string> TooManyAllergenTags()
+        {
+            return Enumerable.Range(1, 100).Select(i => $"en:alergeno-numero-{i:000}").ToList();
+        }
+
+        private static string TooLongImageUrl()
+        {
+            return "https://images.openfoodfacts.org/" + new string('a', ProductConsts.MaxImageUrlLength);
         }
 
         private static ProductExternalData ExternalData()

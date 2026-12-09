@@ -92,8 +92,13 @@ namespace TP04.Products
         /// largos que los límites de <see cref="ProductConsts"/>, se recortan en vez de
         /// fallar con ArgumentException (que la API devolvería como HTTP 500). El nombre
         /// recortado termina en "…" y las categorías se recortan por categoría entera.
-        /// Los ingredientes y los alérgenos NO se recortan: un dato cortado haría que la
-        /// advertencia de preferencias (RF-12) diga "sin coincidencias" por error.
+        ///
+        /// Los ingredientes, los alérgenos y la URL de la imagen que superan su límite NO se
+        /// recortan: un dato cortado haría que la advertencia de preferencias (RF-12) diga
+        /// "sin coincidencias" por error. Se tratan como no informados (null), igual que el
+        /// Nutri-Score o el NOVA inválidos: el producto se guarda igual y la advertencia da
+        /// "no verificable" (regla de negocio 2). Si el producto ya estaba guardado, el dato
+        /// fuera de límite no pisa al que ya tenía.
         ///
         /// Como CreateAsync, no inserta ni actualiza en el repositorio: lo hace quien
         /// llama, según <see cref="ExternalProductSaveResult.AlreadyExisted"/>. El índice
@@ -112,9 +117,10 @@ namespace TP04.Products
             // son el mismo producto.
             var normalizedBarcode = Product.NormalizeBarcode(barcode);
 
-            var fittedData = WithFittedCategories(externalData);
-
             var existing = await _productRepository.FindAsync(p => p.Barcode == normalizedBarcode);
+
+            var fittedData = WithFittedData(externalData, existing);
+
             if (existing != null)
             {
                 existing.UpdateExternalData(fittedData, DateTime.UtcNow);
@@ -185,17 +191,31 @@ namespace TP04.Products
         }
 
         /// <summary>
-        /// Copia los datos externos con las categorías ajustadas al límite. No modifica el
+        /// Copia los datos externos ajustados a los límites, para que
+        /// <see cref="Product.UpdateExternalData"/> no falle por largo. No modifica el
         /// objeto recibido.
+        ///
+        ///   - Categorías: se recortan por categoría entera (<see cref="FitCategories"/>).
+        ///   - Imagen, ingredientes y alérgenos fuera de límite: no se recortan. Con producto
+        ///     nuevo quedan en null (no informado); con un producto ya guardado se conserva
+        ///     lo que tenía, así un dato defectuoso del proveedor no borra uno válido.
+        ///
+        /// Todo se resuelve antes de tocar el producto: no queda nada a medias.
         /// </summary>
-        private static ProductExternalData WithFittedCategories(ProductExternalData data)
+        private static ProductExternalData WithFittedData(ProductExternalData data, Product? existing)
         {
             return new ProductExternalData
             {
-                ImageUrl = data.ImageUrl,
+                ImageUrl = Product.ExceedsImageUrlLimit(data.ImageUrl)
+                    ? existing?.ImageUrl
+                    : data.ImageUrl,
                 Categories = FitCategories(data.Categories),
-                IngredientsText = data.IngredientsText,
-                AllergenTags = data.AllergenTags,
+                IngredientsText = Product.ExceedsIngredientsTextLimit(data.IngredientsText)
+                    ? existing?.IngredientsText
+                    : data.IngredientsText,
+                AllergenTags = Product.ExceedsAllergenTagsLimit(data.AllergenTags)
+                    ? existing?.GetAllergenTags()
+                    : data.AllergenTags,
                 NutriScore = data.NutriScore,
                 NovaGroup = data.NovaGroup
             };

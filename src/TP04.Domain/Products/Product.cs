@@ -99,9 +99,11 @@ namespace TP04.Products
         ///
         /// Igual que <see cref="Update"/>: valida y normaliza todo en variables locales y
         /// recién después asigna, así un dato inválido no deja el producto a medias.
-        /// Los valores inválidos (Nutri-Score fuera de a-e, NOVA fuera de 1-4) se
-        /// rechazan: convertirlos en null es tarea de quien traduce la respuesta del
-        /// proveedor, no del dominio.
+        /// Los valores inválidos (Nutri-Score fuera de a-e, NOVA fuera de 1-4) y los que
+        /// superan su largo máximo se rechazan: decidir qué se guarda en su lugar (null o
+        /// el dato que ya tenía el producto) es tarea de quien traduce la respuesta del
+        /// proveedor (ExternalCatalogGateway, ProductManager.SaveFromExternalAsync), no
+        /// de esta entidad.
         /// </summary>
         internal void UpdateExternalData(ProductExternalData data, DateTime updatedAt)
         {
@@ -141,6 +143,34 @@ namespace TP04.Products
         public List<string>? GetCategories()
         {
             return SplitList(Categories);
+        }
+
+        /// <summary>
+        /// ¿La URL de imagen, ya recortada de espacios, supera el largo máximo que se guarda?
+        /// Lo usa ProductManager para descartarla antes de <see cref="UpdateExternalData"/>.
+        /// </summary>
+        internal static bool ExceedsImageUrlLimit(string? imageUrl)
+        {
+            return imageUrl?.Trim().Length > ProductConsts.MaxImageUrlLength;
+        }
+
+        /// <summary>¿Los ingredientes, ya recortados de espacios, superan el largo máximo que se guarda?</summary>
+        internal static bool ExceedsIngredientsTextLimit(string? ingredientsText)
+        {
+            return ingredientsText?.Trim().Length > ProductConsts.MaxIngredientsTextLength;
+        }
+
+        /// <summary>
+        /// ¿Los alérgenos, tal como se guardarían (sin vacíos ni repetidos, en minúscula y
+        /// unidos con coma), superan el largo máximo? Mide igual que
+        /// <see cref="UpdateExternalData"/>, así lo que acá entra allá no falla por largo.
+        /// </summary>
+        internal static bool ExceedsAllergenTagsLimit(List<string>? allergenTags)
+        {
+            var values = NormalizeListValues(allergenTags, nameof(allergenTags), toLowerCase: true);
+
+            return values is not null
+                && string.Join(ListSeparator, values).Length > ProductConsts.MaxAllergenTagsLength;
         }
 
         internal static string NormalizeBarcode(string barcode)
