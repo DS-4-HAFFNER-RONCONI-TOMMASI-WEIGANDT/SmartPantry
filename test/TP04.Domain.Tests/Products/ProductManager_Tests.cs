@@ -1,6 +1,7 @@
 ﻿using Shouldly;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using TP04.PantryItems;
 using Volo.Abp;
@@ -286,6 +287,120 @@ namespace TP04.Products
             {
                 await _productManager.SaveFromExternalAsync("   ", "Producto", null, ExternalData());
             });
+        }
+
+        // Datos del proveedor más largos que los límites: se recortan, no fallan (HTTP 500).
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Truncate_Name_When_Provider_Name_Is_Longer_Than_Limit()
+        {
+            // 151 caracteres: uno más que ProductConsts.MaxNameLength.
+            var longName = new string('A', 100) + new string('B', 51);
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000260", longName, "Marca", ExternalData());
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.Name.Length.ShouldBe(ProductConsts.MaxNameLength);
+            saved.Name.ShouldBe(new string('A', 100) + new string('B', 49) + "…");
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Keep_Name_When_It_Has_Exactly_The_Limit()
+        {
+            var name = new string('C', ProductConsts.MaxNameLength);
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000261", name, null, ExternalData());
+
+            result.Product.Name.ShouldBe(name);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Not_Truncate_Name_When_Only_Spaces_Exceed_Limit()
+        {
+            // Los espacios de los extremos no cuentan: el nombre recortado entra justo.
+            var name = new string('D', ProductConsts.MaxNameLength);
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000262", "  " + name + "  ", null, ExternalData());
+
+            result.Product.Name.ShouldBe(name);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Truncate_Brand_When_Provider_Brand_Is_Longer_Than_Limit()
+        {
+            var longBrand = new string('M', ProductConsts.MaxBrandLength + 1);
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000263", "Producto", longBrand, ExternalData());
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            saved.Brand.ShouldBe(new string('M', ProductConsts.MaxBrandLength));
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Keep_Whole_Categories_When_Joined_Text_Exceeds_Limit()
+        {
+            var categories = Enumerable.Range(1, 300).Select(i => $"Categoria numero {i:000}").ToList();
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000264", "Producto", null,
+                new ProductExternalData { Categories = categories });
+            await SaveResultAsync(result);
+
+            var saved = await _productRepository.GetAsync(result.Product.Id);
+            var savedCategories = saved.GetCategories()!;
+
+            saved.Categories!.Length.ShouldBeLessThanOrEqualTo(ProductConsts.MaxCategoriesLength);
+            savedCategories.Count.ShouldBeGreaterThan(0);
+            savedCategories.Count.ShouldBeLessThan(categories.Count);
+
+            // Son las primeras, completas y en el mismo orden.
+            savedCategories.ShouldBe(categories.Take(savedCategories.Count));
+
+            // Y no cabía una más.
+            var next = categories[savedCategories.Count];
+            (saved.Categories.Length + 1 + next.Length).ShouldBeGreaterThan(ProductConsts.MaxCategoriesLength);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Truncate_Categories_When_Product_Already_Exists()
+        {
+            // Producto existente: nombre y marca se conservan; las categorías largas se recortan.
+            var existing = await CreateAndInsertAsync("7790000000265", "Nombre Corregido", "Marca Corregida");
+            var categories = Enumerable.Range(1, 300).Select(i => $"Categoria numero {i:000}").ToList();
+
+            var result = await _productManager.SaveFromExternalAsync(
+                "7790000000265", new string('X', 200), new string('Y', 200),
+                new ProductExternalData { Categories = categories });
+            await SaveResultAsync(result);
+
+            result.AlreadyExisted.ShouldBeTrue();
+            var saved = await _productRepository.GetAsync(existing.Id);
+            saved.Name.ShouldBe("Nombre Corregido");
+            saved.Brand.ShouldBe("Marca Corregida");
+            saved.Categories!.Length.ShouldBeLessThanOrEqualTo(ProductConsts.MaxCategoriesLength);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Not_Truncate_Ingredients_Because_It_Would_Alter_Warnings()
+        {
+            // Decisión del grupo: los ingredientes no se recortan (RF-12). Si exceden el límite
+            // el dominio los rechaza en vez de guardar un dato cortado.
+            var tooLong = new string('i', ProductConsts.MaxIngredientsTextLength + 1);
+
+            await Should.ThrowAsync<ArgumentException>(async () =>
+            {
+                await _productManager.SaveFromExternalAsync(
+                    "7790000000266", "Producto", null,
+                    new ProductExternalData { IngredientsText = tooLong });
+            });
+
+            (await CountByBarcodeAsync("7790000000266")).ShouldBe(0);
         }
 
         // ---------------------------------------------------------------------
