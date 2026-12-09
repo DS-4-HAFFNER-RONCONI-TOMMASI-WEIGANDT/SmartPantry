@@ -1,14 +1,18 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocalizationPipe } from '@abp/ng.core';
-import { Subject, catchError, of, switchMap } from 'rxjs';
+import { ToasterService } from '@abp/ng.theme.shared';
+import { Subject, catchError, finalize, of, switchMap } from 'rxjs';
 import {
   ExternalProductLookupResultDto,
   ExternalProductLookupService,
   ExternalProductLookupStatus,
 } from '../../proxy/external-products';
+import { ProductService } from '../../proxy/products';
+import { AddToPantryComponent, AddToPantryResult } from '../add-to-pantry/add-to-pantry.component';
+import { notSavedMessageKey } from '../add-to-pantry/product-save.messages';
 import { AllergenLabel, toAllergenLabel, validNovaGroup, validNutriScore } from '../product-labels';
 
 /**
@@ -51,20 +55,28 @@ export const FIELD = {
  * - Dato faltante (RF-09): si el campo está en missingFields (o vino vacío) se muestra
  *   "No disponible"; nunca se inventa un valor.
  * - Regla 1: leyenda de la fuente y aviso de que no es consejo médico.
- * - La plantilla deja dos contenedores vacíos señalizados: acciones (Frente 2) y
+ * - La plantilla tiene dos contenedores señalizados: acciones (RF-08 / RF-10) y
  *   advertencia de preferencias (Frente 3), para que cada frente agregue lo suyo sin conflictos.
+ *
+ * TP final - Acciones (RF-08 / RF-10):
+ * - "Guardar producto" lo guarda en el catálogo interno con saveFromExternal. El servidor
+ *   nunca duplica el código: si ya estaba, avisa "Ya estaba guardado".
+ * - "Agregar a mi despensa" abre el modal AddToPantryComponent. Si el producto no estaba
+ *   guardado, el modal lo guarda primero.
  */
 @Component({
   selector: 'app-external-product-detail',
   templateUrl: './external-product-detail.component.html',
   styleUrl: './external-product-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalizationPipe],
+  imports: [LocalizationPipe, RouterLink, AddToPantryComponent],
 })
 export class ExternalProductDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
   private readonly lookupService = inject(ExternalProductLookupService);
+  private readonly productService = inject(ProductService);
+  private readonly toaster = inject(ToasterService);
 
   readonly field = FIELD;
 
@@ -79,6 +91,17 @@ export class ExternalProductDetailComponent {
 
   readonly nutriScore = computed(() => validNutriScore(this.product()?.nutriScore));
   readonly novaGroup = computed(() => validNovaGroup(this.product()?.novaGroup));
+
+  // --- Acciones: guardar y agregar a mi despensa (RF-08 / RF-10) -----------
+  /** Id del producto en el catálogo interno, una vez guardado. null = todavía no se guardó. */
+  readonly savedProductId = signal<string | null>(null);
+  readonly savingProduct = signal(false);
+  readonly isAddModalOpen = signal(false);
+  /** true después de agregarlo a la despensa: se muestra el acceso a Mi despensa. */
+  readonly addedToPantry = signal(false);
+
+  /** Nombre para el título del modal. Sin nombre se usa el código (no se inventa uno). */
+  readonly productTitle = computed(() => this.product()?.name || this.barcode());
 
   /** Cada pedido nuevo (cambio de código o "Reintentar") pasa por acá. */
   private readonly requests = new Subject<string>();
@@ -111,6 +134,48 @@ export class ExternalProductDetailComponent {
     this.location.back();
   }
 
+  /**
+   * RF-08: guarda el producto en el catálogo interno. Con un estado sin producto
+   * (no encontrado, límite de consultas, servicio caído) solo avisa: no hay error 500.
+   * Los errores de comunicación los muestra el manejador de errores de ABP.
+   */
+  saveProduct(): void {
+    if (this.savingProduct()) {
+      return;
+    }
+
+    this.savingProduct.set(true);
+    this.productService
+      .saveFromExternal({ barcode: this.barcode() })
+      .pipe(finalize(() => this.savingProduct.set(false)))
+      .subscribe({
+        next: result => {
+          if (result.status !== ExternalProductLookupStatus.Found || !result.product?.id) {
+            this.toaster.warn(notSavedMessageKey(result.status));
+            return;
+          }
+
+          this.savedProductId.set(result.product.id);
+          if (result.alreadyExisted) {
+            this.toaster.info('::ProductSave:AlreadySaved');
+          } else {
+            this.toaster.success('::ProductSave:Saved');
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
+  openAddToPantry(): void {
+    this.isAddModalOpen.set(true);
+  }
+
+  /** RF-10: el modal ya creó el ítem (y, si hizo falta, guardó el producto). */
+  onAddedToPantry(result: AddToPantryResult): void {
+    this.savedProductId.set(result.productId);
+    this.addedToPantry.set(true);
+  }
+
   /** true si el proveedor no informó el dato (RF-09). */
   isMissing(fieldName: string): boolean {
     return this.product()?.missingFields?.includes(fieldName) ?? true;
@@ -119,6 +184,10 @@ export class ExternalProductDetailComponent {
   private load(barcode: string): void {
     this.barcode.set(barcode);
     this.product.set(null);
+    // Otro producto: las acciones vuelven a empezar.
+    this.savedProductId.set(null);
+    this.addedToPantry.set(false);
+    this.isAddModalOpen.set(false);
 
     // Código con formato inválido: se avisa sin llamar al servidor.
     if (!BARCODE_PATTERN.test(barcode)) {
