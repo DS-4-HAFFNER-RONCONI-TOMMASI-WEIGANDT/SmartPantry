@@ -14,7 +14,7 @@ namespace TP04.IntegrationMetrics;
 /// (la clase concreta EfCoreIntegrationMetricsEndToEnd_Tests usa SQLite en memoria).
 ///
 ///   consulta por código → ExternalCatalogGateway (real, #36)
-///                       → IExternalCallRecorder (real: LoggingExternalCallRecorder, #35)
+///                       → IExternalCallRecorder (real: ExternalCallRecorder, #35)
 ///                       → tabla ExternalApiCallLogs
 ///                       → GetSummaryAsync cuenta esa llamada con el resultado correcto.
 ///

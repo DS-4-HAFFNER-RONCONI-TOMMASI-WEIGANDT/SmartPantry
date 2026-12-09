@@ -16,18 +16,18 @@ namespace TP04.ExternalProducts;
 /// TP final (HU-05): pruebas unitarias del registro de llamadas externas.
 /// Logger, repositorio y unidad de trabajo son mocks de NSubstitute; no se levanta
 /// el módulo de la aplicación ni la base. El guardado real se prueba en
-/// LoggingExternalCallRecorderIntegration_Tests.
+/// ExternalCallRecorderIntegration_Tests.
 /// </summary>
-public class LoggingExternalCallRecorder_Tests
+public class ExternalCallRecorder_Tests
 {
-    private readonly ILogger<LoggingExternalCallRecorder> _logger;
+    private readonly ILogger<ExternalCallRecorder> _logger;
     private readonly IRepository<ExternalApiCallLog, Guid> _repository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly LoggingExternalCallRecorder _recorder;
+    private readonly ExternalCallRecorder _recorder;
 
-    public LoggingExternalCallRecorder_Tests()
+    public ExternalCallRecorder_Tests()
     {
-        _logger = Substitute.For<ILogger<LoggingExternalCallRecorder>>();
+        _logger = Substitute.For<ILogger<ExternalCallRecorder>>();
         _repository = Substitute.For<IRepository<ExternalApiCallLog, Guid>>();
         _unitOfWork = Substitute.For<IUnitOfWork>();
 
@@ -36,7 +36,7 @@ public class LoggingExternalCallRecorder_Tests
             .Begin(Arg.Any<AbpUnitOfWorkOptions>(), Arg.Any<bool>())
             .Returns(_unitOfWork);
 
-        _recorder = new LoggingExternalCallRecorder(_logger, _repository, SimpleGuidGenerator.Instance, unitOfWorkManager);
+        _recorder = new ExternalCallRecorder(_logger, _repository, SimpleGuidGenerator.Instance, unitOfWorkManager);
     }
 
     [Fact]

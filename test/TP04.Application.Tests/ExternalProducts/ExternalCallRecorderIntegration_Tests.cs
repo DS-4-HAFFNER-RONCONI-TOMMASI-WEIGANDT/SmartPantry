@@ -16,19 +16,19 @@ namespace TP04.ExternalProducts;
 
 /// <summary>
 /// TP final (HU-05): el registro de llamadas externas contra una base real (la clase
-/// concreta EfCoreLoggingExternalCallRecorder_Tests usa SQLite en memoria).
+/// concreta EfCoreExternalCallRecorder_Tests usa SQLite en memoria).
 ///
 /// Además de comprobar que la fila se guarda, verifica lo más importante del diseño:
 /// si falla el guardado de la métrica, la operación que llamó al recorder (la
 /// consulta del usuario) termina bien y guarda sus propios cambios.
 /// </summary>
-public abstract class LoggingExternalCallRecorderIntegration_Tests<TStartupModule> : TP04ApplicationTestBase<TStartupModule>
+public abstract class ExternalCallRecorderIntegration_Tests<TStartupModule> : TP04ApplicationTestBase<TStartupModule>
     where TStartupModule : IAbpModule
 {
     private readonly IRepository<ExternalApiCallLog, Guid> _callLogRepository;
     private readonly IRepository<Product, Guid> _productRepository;
 
-    protected LoggingExternalCallRecorderIntegration_Tests()
+    protected ExternalCallRecorderIntegration_Tests()
     {
         _callLogRepository = GetRequiredService<IRepository<ExternalApiCallLog, Guid>>();
         _productRepository = GetRequiredService<IRepository<Product, Guid>>();
@@ -62,8 +62,8 @@ public abstract class LoggingExternalCallRecorderIntegration_Tests<TStartupModul
         //    rechaza de verdad (clave primaria duplicada).
         var guidGenerator = Substitute.For<IGuidGenerator>();
         guidGenerator.Create().Returns(existingId);
-        var failingRecorder = new LoggingExternalCallRecorder(
-            GetRequiredService<ILogger<LoggingExternalCallRecorder>>(),
+        var failingRecorder = new ExternalCallRecorder(
+            GetRequiredService<ILogger<ExternalCallRecorder>>(),
             _callLogRepository,
             guidGenerator,
             GetRequiredService<IUnitOfWorkManager>());

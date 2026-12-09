@@ -17,15 +17,15 @@ namespace TP04.ExternalProducts;
 ///
 /// ABP la registra sola como IExternalCallRecorder (ITransientDependency).
 /// </summary>
-public class LoggingExternalCallRecorder : IExternalCallRecorder, ITransientDependency
+public class ExternalCallRecorder : IExternalCallRecorder, ITransientDependency
 {
-    private readonly ILogger<LoggingExternalCallRecorder> _logger;
+    private readonly ILogger<ExternalCallRecorder> _logger;
     private readonly IRepository<ExternalApiCallLog, Guid> _callLogRepository;
     private readonly IGuidGenerator _guidGenerator;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
 
-    public LoggingExternalCallRecorder(
-        ILogger<LoggingExternalCallRecorder> logger,
+    public ExternalCallRecorder(
+        ILogger<ExternalCallRecorder> logger,
         IRepository<ExternalApiCallLog, Guid> callLogRepository,
         IGuidGenerator guidGenerator,
         IUnitOfWorkManager unitOfWorkManager)
