@@ -180,6 +180,10 @@ public class TP04DbContext :
             b.Property(x => x.Unit)
                 .HasMaxLength(PantryItemConsts.MaxUnitLength);
 
+            // RF-14: nota privada opcional.
+            b.Property(x => x.Note)
+                .HasMaxLength(PantryItemConsts.MaxNoteLength);
+
             // Restrict: no se puede borrar un producto que está en alguna despensa.
             b.HasOne<Product>()
                 .WithMany()
