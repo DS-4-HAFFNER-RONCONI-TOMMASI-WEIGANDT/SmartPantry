@@ -236,6 +236,136 @@ namespace TP04.PantryItems
         }
 
         // ---------------------------------------------------------------------
+        // Nota privada (RF-14)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task UpdateNote_Should_Save_And_Return_The_Note()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Mermelada");
+
+            var result = await _pantryItemAppService.UpdateNoteAsync(
+                item.Id, new UpdatePantryItemNoteDto { Note = "  Regalo de mi tía  " });
+
+            result.Note.ShouldBe("Regalo de mi tía");
+            (await _pantryItemRepository.GetAsync(item.Id)).Note.ShouldBe("Regalo de mi tía");
+            (await _pantryItemAppService.GetAsync(item.Id)).Note.ShouldBe("Regalo de mi tía");
+        }
+
+        [Fact]
+        public async Task UpdateNote_Should_Not_Change_The_Other_Data()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Queso", new DateOnly(2026, 12, 1));
+
+            await _pantryItemAppService.UpdateNoteAsync(item.Id, new UpdatePantryItemNoteDto { Note = "Nota" });
+
+            var stored = await _pantryItemRepository.GetAsync(item.Id);
+            stored.ExpirationDate.ShouldBe(new DateOnly(2026, 12, 1));
+            stored.Status.ShouldBe(PantryItemStatus.Active);
+            stored.Quantity.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task UpdateNote_With_Blank_Should_Remove_The_Note(string? blank)
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Aceite");
+            await _pantryItemAppService.UpdateNoteAsync(item.Id, new UpdatePantryItemNoteDto { Note = "Una nota" });
+
+            var result = await _pantryItemAppService.UpdateNoteAsync(
+                item.Id, new UpdatePantryItemNoteDto { Note = blank });
+
+            result.Note.ShouldBeNull();
+            (await _pantryItemRepository.GetAsync(item.Id)).Note.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task UpdateNote_Should_Be_Allowed_On_A_Consumed_Item()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Pan", consumed: true);
+
+            var result = await _pantryItemAppService.UpdateNoteAsync(
+                item.Id, new UpdatePantryItemNoteDto { Note = "Se usó para la torta" });
+
+            result.Note.ShouldBe("Se usó para la torta");
+            result.Status.ShouldBe(PantryItemStatus.Consumed);
+        }
+
+        [Fact]
+        public async Task UpdateNote_With_The_Max_Length_Should_Be_Accepted()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Harina");
+            var note = new string('n', PantryItemConsts.MaxNoteLength);
+
+            var result = await _pantryItemAppService.UpdateNoteAsync(
+                item.Id, new UpdatePantryItemNoteDto { Note = note });
+
+            result.Note.ShouldBe(note);
+        }
+
+        [Fact]
+        public async Task UpdateNote_Over_The_Limit_Should_Fail_Validation_And_Keep_The_Previous_Note()
+        {
+            var item = await CreateItemAsync(CurrentUserId, "Azúcar");
+            await _pantryItemAppService.UpdateNoteAsync(
+                item.Id, new UpdatePantryItemNoteDto { Note = "Nota original" });
+
+            await Should.ThrowAsync<AbpValidationException>(() =>
+                _pantryItemAppService.UpdateNoteAsync(item.Id, new UpdatePantryItemNoteDto
+                {
+                    Note = new string('n', PantryItemConsts.MaxNoteLength + 1)
+                }));
+
+            (await _pantryItemRepository.GetAsync(item.Id)).Note.ShouldBe("Nota original");
+        }
+
+        [Fact]
+        public async Task GetList_Should_Return_The_Note_Only_For_Own_Items()
+        {
+            var own = await CreateItemAsync(CurrentUserId, "Propio");
+            own.SetNote("Mi nota");
+            await _pantryItemRepository.UpdateAsync(own, autoSave: true);
+
+            var foreign = await CreateItemAsync(OtherUserId, "Ajeno");
+            foreign.SetNote("Nota ajena");
+            await _pantryItemRepository.UpdateAsync(foreign, autoSave: true);
+
+            var result = await _pantryItemAppService.GetListAsync(new GetPantryItemListDto());
+
+            result.TotalCount.ShouldBe(1);
+            result.Items.ShouldHaveSingleItem().Note.ShouldBe("Mi nota");
+        }
+
+        [Fact]
+        public async Task Other_User_Note_Should_Not_Be_Read_Or_Modified()
+        {
+            var foreign = await CreateItemAsync(OtherUserId, "Ajeno");
+            foreign.SetNote("Nota ajena");
+            await _pantryItemRepository.UpdateAsync(foreign, autoSave: true);
+
+            await Should.ThrowAsync<EntityNotFoundException>(() =>
+                _pantryItemAppService.GetAsync(foreign.Id));
+
+            await Should.ThrowAsync<EntityNotFoundException>(() =>
+                _pantryItemAppService.UpdateNoteAsync(foreign.Id, new UpdatePantryItemNoteDto { Note = "Pisada" }));
+
+            await Should.ThrowAsync<EntityNotFoundException>(() =>
+                _pantryItemAppService.UpdateNoteAsync(foreign.Id, new UpdatePantryItemNoteDto { Note = null }));
+
+            // La nota ajena sigue intacta.
+            (await _pantryItemRepository.GetAsync(foreign.Id)).Note.ShouldBe("Nota ajena");
+        }
+
+        [Fact]
+        public async Task UpdateNote_On_Unknown_Item_Should_Throw_Not_Found()
+        {
+            await Should.ThrowAsync<EntityNotFoundException>(() =>
+                _pantryItemAppService.UpdateNoteAsync(Guid.NewGuid(), new UpdatePantryItemNoteDto { Note = "x" }));
+        }
+
+        // ---------------------------------------------------------------------
         // Consumo (regla de negocio 6) y eliminación
         // ---------------------------------------------------------------------
 

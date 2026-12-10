@@ -40,6 +40,17 @@ public class PantryItemAuthorization_Tests : TP04TestBase<SecurityTestModule>
     }
 
     [Fact]
+    public async Task UpdateNoteAsync_Should_Throw_AbpAuthorizationException_When_Anonymous()
+    {
+        using (_principalAccessor.Change(SecurityTestPrincipals.Anonymous()))
+        {
+            await Should.ThrowAsync<AbpAuthorizationException>(
+                () => _pantryItemAppService.UpdateNoteAsync(
+                    Guid.NewGuid(), new UpdatePantryItemNoteDto { Note = "Nota" }));
+        }
+    }
+
+    [Fact]
     public async Task GetListAsync_Should_Return_Own_Items_When_User_Is_Authenticated()
     {
         var userId = SecurityTestPrincipals.DefaultUserId;
