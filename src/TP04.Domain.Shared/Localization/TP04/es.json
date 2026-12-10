@@ -199,6 +199,23 @@
     "ProfilePhoto:SavedSuccessfully": "Foto de perfil guardada.",
     "ProfilePhoto:RemovedSuccessfully": "Foto de perfil quitada.",
     "ProfilePhoto:Validation:Url": "Ingrese una dirección completa que empiece con http:// o https://, sin espacios.",
-    "ProfilePhoto:Validation:MaxLength": "La dirección admite hasta {0} caracteres."
+    "ProfilePhoto:Validation:MaxLength": "La dirección admite hasta {0} caracteres.",
+
+    "Menu:IntegrationMetrics": "Métricas de integración",
+    "Enum:ExternalCallOperation.1": "Consulta por código de barras",
+    "Enum:ExternalCallOperation.2": "Búsqueda por texto",
+    "IntegrationMetrics:Range": "Período",
+    "IntegrationMetrics:LastDays": "Últimos {0} días",
+    "IntegrationMetrics:Loading": "Cargando métricas...",
+    "IntegrationMetrics:LoadError": "No se pudieron cargar las métricas. Verifique la conexión e intente nuevamente.",
+    "IntegrationMetrics:Retry": "Reintentar",
+    "IntegrationMetrics:Empty": "No hubo llamadas a Open Food Facts en el período elegido.",
+    "IntegrationMetrics:TotalCalls": "Total de llamadas",
+    "IntegrationMetrics:Success": "Éxitos",
+    "IntegrationMetrics:NotFound": "No encontrados",
+    "IntegrationMetrics:RateLimited": "Límite de solicitudes",
+    "IntegrationMetrics:Unavailable": "No disponibles",
+    "IntegrationMetrics:AverageDuration": "Duración promedio",
+    "IntegrationMetrics:NotAvailable": "No disponible"
   }
 }

@@ -207,6 +207,23 @@
     "ProfilePhoto:SavedSuccessfully": "Profile photo saved.",
     "ProfilePhoto:RemovedSuccessfully": "Profile photo removed.",
     "ProfilePhoto:Validation:Url": "Enter a full address starting with http:// or https://, without spaces.",
-    "ProfilePhoto:Validation:MaxLength": "The address can have up to {0} characters."
+    "ProfilePhoto:Validation:MaxLength": "The address can have up to {0} characters.",
+
+    "Menu:IntegrationMetrics": "Integration metrics",
+    "Enum:ExternalCallOperation.1": "Barcode lookup",
+    "Enum:ExternalCallOperation.2": "Text search",
+    "IntegrationMetrics:Range": "Period",
+    "IntegrationMetrics:LastDays": "Last {0} days",
+    "IntegrationMetrics:Loading": "Loading metrics...",
+    "IntegrationMetrics:LoadError": "Metrics could not be loaded. Check your connection and try again.",
+    "IntegrationMetrics:Retry": "Retry",
+    "IntegrationMetrics:Empty": "There were no calls to Open Food Facts in the selected period.",
+    "IntegrationMetrics:TotalCalls": "Total calls",
+    "IntegrationMetrics:Success": "Successful",
+    "IntegrationMetrics:NotFound": "Not found",
+    "IntegrationMetrics:RateLimited": "Rate limited",
+    "IntegrationMetrics:Unavailable": "Unavailable",
+    "IntegrationMetrics:AverageDuration": "Average duration",
+    "IntegrationMetrics:NotAvailable": "Not available"
   }
 }

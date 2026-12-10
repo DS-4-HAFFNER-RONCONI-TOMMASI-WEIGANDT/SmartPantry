@@ -73,4 +73,15 @@ export const APP_ROUTES: Routes = [
       import('./products/product-search/product-search.component').then(c => c.ProductSearchComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final (HU-05): métricas de la integración externa, solo para administradores.
+    // permissionGuard toma el permiso (requiredPolicy) de la entrada de menú con el
+    // mismo path en route.provider.ts.
+    path: 'admin/metrics',
+    loadComponent: () =>
+      import('./admin/integration-metrics/integration-metrics.component').then(
+        c => c.IntegrationMetricsComponent,
+      ),
+    canActivate: [authGuard, permissionGuard],
+  },
 ];
