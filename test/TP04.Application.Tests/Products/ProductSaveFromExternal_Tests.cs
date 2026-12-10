@@ -153,6 +153,76 @@ namespace TP04.Products
             (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
         }
 
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Null_Ingredients_And_Not_Fail_When_They_Exceed_The_Limit()
+        {
+            // Antes lanzaba ArgumentException (HTTP 500) y no se podía guardar el producto.
+            var product = CompleteProduct(Barcode);
+            product.IngredientsText = new string('i', ProductConsts.MaxIngredientsTextLength + 1);
+            ProviderReturns(Barcode, product);
+
+            var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            result.Status.ShouldBe(ExternalProductLookupStatus.Found);
+            result.Product.ShouldNotBeNull();
+            result.Product.IngredientsText.ShouldBeNull();
+            result.Product.AllergenTags.ShouldBe(new[] { "en:milk", "en:nuts" });
+            (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Null_Allergens_And_Not_Fail_When_They_Exceed_The_Limit()
+        {
+            var product = CompleteProduct(Barcode);
+            product.AllergenTags = Enumerable.Range(1, 100).Select(i => $"en:alergeno-numero-{i:000}").ToList();
+            ProviderReturns(Barcode, product);
+
+            var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            result.Status.ShouldBe(ExternalProductLookupStatus.Found);
+            result.Product.ShouldNotBeNull();
+            result.Product.AllergenTags.ShouldBeNull();
+            result.Product.IngredientsText.ShouldBe("Azúcar, aceite de palma, avellanas, leche");
+            (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Save_Without_Image_And_Not_Fail_When_ImageUrl_Exceeds_The_Limit()
+        {
+            var product = CompleteProduct(Barcode);
+            product.ImageUrl = "https://images.openfoodfacts.org/" + new string('a', ProductConsts.MaxImageUrlLength);
+            ProviderReturns(Barcode, product);
+
+            var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            result.Status.ShouldBe(ExternalProductLookupStatus.Found);
+            result.Product.ShouldNotBeNull();
+            result.Product.ImageUrl.ShouldBeNull();
+            (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
+        }
+
+        [Fact]
+        public async Task SaveFromExternalAsync_Should_Keep_Saved_Data_When_Provider_Later_Sends_Data_Over_The_Limit()
+        {
+            ProviderReturns(Barcode, CompleteProduct(Barcode));
+            await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            var overLimit = CompleteProduct(Barcode);
+            overLimit.ImageUrl = "https://images.openfoodfacts.org/" + new string('a', ProductConsts.MaxImageUrlLength);
+            overLimit.IngredientsText = new string('i', ProductConsts.MaxIngredientsTextLength + 1);
+            overLimit.AllergenTags = Enumerable.Range(1, 100).Select(i => $"en:alergeno-numero-{i:000}").ToList();
+            ProviderReturns(Barcode, overLimit);
+
+            var result = await _productAppService.SaveFromExternalAsync(Save(Barcode));
+
+            result.Status.ShouldBe(ExternalProductLookupStatus.Found);
+            result.AlreadyExisted.ShouldBeTrue();
+            result.Product!.ImageUrl.ShouldBe("https://images.openfoodfacts.org/front.jpg");
+            result.Product.IngredientsText.ShouldBe("Azúcar, aceite de palma, avellanas, leche");
+            result.Product.AllergenTags.ShouldBe(new[] { "en:milk", "en:nuts" });
+            (await CountByBarcodeAsync(Barcode)).ShouldBe(1);
+        }
+
         // ---------------------------------------------------------------------
         // Estados sin producto: no se guarda nada
         // ---------------------------------------------------------------------
