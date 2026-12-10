@@ -84,4 +84,12 @@ export const APP_ROUTES: Routes = [
       ),
     canActivate: [authGuard, permissionGuard],
   },
+  {
+    // TP final (HU-05): productos internos y su auditoría, solo para administradores.
+    // El permiso sale de la entrada de menú, igual que en 'admin/metrics'.
+    path: 'admin/products',
+    loadComponent: () =>
+      import('./admin/products/admin-products.component').then(c => c.AdminProductsComponent),
+    canActivate: [authGuard, permissionGuard],
+  },
 ];

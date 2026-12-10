@@ -216,6 +216,18 @@
     "IntegrationMetrics:RateLimited": "Límite de solicitudes",
     "IntegrationMetrics:Unavailable": "No disponibles",
     "IntegrationMetrics:AverageDuration": "Duración promedio",
-    "IntegrationMetrics:NotAvailable": "No disponible"
+    "IntegrationMetrics:NotAvailable": "No disponible",
+    "Menu:AdminProducts": "Productos internos",
+    "AdminProducts:SortBy": "Ordenar por",
+    "AdminProducts:Sort:Name": "Nombre",
+    "AdminProducts:Sort:Created": "Creados más recientemente",
+    "AdminProducts:Sort:Modified": "Modificados más recientemente",
+    "AdminProducts:Loading": "Cargando productos...",
+    "AdminProducts:LoadError": "No se pudieron cargar los productos. Verifique la conexión e intente nuevamente.",
+    "AdminProducts:Retry": "Reintentar",
+    "AdminProducts:Empty": "Todavía no hay productos guardados.",
+    "AdminProducts:Created": "Creado",
+    "AdminProducts:Modified": "Última modificación",
+    "AdminProducts:NeverModified": "Sin modificaciones"
   }
 }

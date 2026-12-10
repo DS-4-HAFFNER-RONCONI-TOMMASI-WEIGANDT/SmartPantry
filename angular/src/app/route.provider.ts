@@ -75,5 +75,15 @@ function configureRoutes() {
         layout: eLayoutType.application,
         requiredPolicy: 'TP04.IntegrationMetrics',
       },
+      {
+        // TP final (HU-05): coincide con la ruta 'admin/products' de app.routes.ts.
+        path: '/admin/products',
+        name: '::Menu:AdminProducts',
+        parentName: eThemeSharedRouteNames.Administration,
+        iconClass: 'fas fa-box',
+        order: 11,
+        layout: eLayoutType.application,
+        requiredPolicy: 'TP04.Products.Manage',
+      },
   ]);
 }
