@@ -1,4 +1,5 @@
 import { RoutesService, eLayoutType } from '@abp/ng.core';
+import { eThemeSharedRouteNames } from '@abp/ng.theme.shared';
 import { inject, provideAppInitializer } from '@angular/core';
 export const APP_ROUTE_PROVIDER = [
   provideAppInitializer(() => {
@@ -62,6 +63,27 @@ function configureRoutes() {
         iconClass: 'fas fa-user-circle',
         order: 5,
         layout: eLayoutType.application,
+      },
+      {
+        // TP final (HU-05): dentro de "Administración". El path coincide con la ruta
+        // 'admin/metrics' y requiredPolicy también lo usa el permissionGuard.
+        path: '/admin/metrics',
+        name: '::Menu:IntegrationMetrics',
+        parentName: eThemeSharedRouteNames.Administration,
+        iconClass: 'fas fa-chart-bar',
+        order: 10,
+        layout: eLayoutType.application,
+        requiredPolicy: 'TP04.IntegrationMetrics',
+      },
+      {
+        // TP final (HU-05): coincide con la ruta 'admin/products' de app.routes.ts.
+        path: '/admin/products',
+        name: '::Menu:AdminProducts',
+        parentName: eThemeSharedRouteNames.Administration,
+        iconClass: 'fas fa-box',
+        order: 11,
+        layout: eLayoutType.application,
+        requiredPolicy: 'TP04.Products.Manage',
       },
   ]);
 }
