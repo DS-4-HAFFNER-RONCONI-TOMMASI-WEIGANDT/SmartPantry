@@ -44,6 +44,9 @@ export interface PantryPage {
  * - El listado es paginado en el servidor, por eso se usa ListService.
  * - Que cada usuario vea y modifique sólo sus ítems lo garantiza el servidor
  *   (ICurrentUser + 404 para ítems ajenos). Ocultar botones no es seguridad.
+ * - RF-14: cada ítem (también el consumido) puede tener una nota privada, que se edita en
+ *   un modal propio y se guarda con el proxy generado (updateNote). Solo la ve su dueño:
+ *   lo garantiza el servidor, no la interfaz.
  * - RF-13 / HU-04: cada ítem muestra una insignia "Por vencer" o "Vencido" (estado que
  *   calcula el servidor con la regla del worker) y, arriba de la lista, un panel con las
  *   advertencias activas que generó el worker (RF-15).
@@ -87,6 +90,15 @@ export class PantryComponent {
   // --- Advertencias (RF-15) ---------------------------------------------------
   /** Advertencias activas del usuario. Vacío si no hay o si no se pudieron cargar. */
   readonly warnings = signal<PantryWarningDto[]>([]);
+
+  // --- Nota privada (RF-14) --------------------------------------------------
+  readonly isNoteModalOpen = signal(false);
+  readonly savingNote = signal(false);
+  readonly noteItem = signal<PantryItemDto | null>(null);
+
+  readonly noteForm = this.fb.group({
+    note: this.fb.control<string>('', [Validators.maxLength(PANTRY_ITEM_RULES.maxNoteLength)]),
+  });
 
   // --- Edición ---------------------------------------------------------------
   readonly isModalOpen = signal(false);
@@ -255,6 +267,52 @@ export class PantryComponent {
       unit: trimmedUnit ? trimmedUnit : undefined,
       expirationDate: expirationDate ? expirationDate : undefined,
     };
+  }
+
+  // --- Nota privada (RF-14) --------------------------------------------------
+
+  /** Se puede abrir en cualquier ítem, también en los consumidos (historial). */
+  openNote(item: PantryItemDto): void {
+    this.noteItem.set(item);
+    this.noteForm.reset({ note: item.note ?? '' });
+    this.isNoteModalOpen.set(true);
+  }
+
+  showNoteError(): boolean {
+    const control = this.noteForm.controls.note;
+    return control.hasError('maxlength') && (control.dirty || control.touched);
+  }
+
+  saveNote(): void {
+    const item = this.noteItem();
+    if (!item?.id || this.savingNote()) {
+      return;
+    }
+
+    // Nota demasiado larga: se muestra el mensaje y NO se llama al servidor.
+    if (this.noteForm.invalid) {
+      this.noteForm.markAllAsTouched();
+      return;
+    }
+
+    // Nota vacía = sin nota: se envía sin valor y el servidor la borra.
+    const note = this.noteForm.getRawValue().note?.trim();
+
+    this.savingNote.set(true);
+    this.pantryItemService
+      .updateNote(item.id, { note: note ? note : undefined })
+      .pipe(finalize(() => this.savingNote.set(false)))
+      .subscribe({
+        next: () => {
+          this.noteForm.markAsPristine();
+          this.isNoteModalOpen.set(false);
+          this.toaster.success('::Pantry:NoteSavedSuccessfully');
+          this.list.get();
+        },
+        // Si el servidor la rechaza, el manejador de errores de ABP muestra su mensaje
+        // y el modal sigue abierto con lo que el usuario escribió.
+        error: () => undefined,
+      });
   }
 
   // --- Consumo y eliminación -------------------------------------------------

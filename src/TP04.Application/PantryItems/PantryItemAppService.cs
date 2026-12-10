@@ -13,7 +13,7 @@ namespace TP04.PantryItems
 {
     /// <summary>
     /// TP10: despensa del usuario autenticado (RF-10 alta, RF-11 listar / editar /
-    /// marcar consumido / eliminar).
+    /// marcar consumido / eliminar, RF-14 nota privada).
     ///
     /// Seguridad:
     ///  - [Authorize] en la clase: sin sesión ni token la API responde 401. No pide
@@ -141,6 +141,19 @@ namespace TP04.PantryItems
             return await MapToDtoAsync(item);
         }
 
+        public virtual async Task<PantryItemDto> UpdateNoteAsync(Guid id, UpdatePantryItemNoteDto input)
+        {
+            var item = await GetOwnedItemAsync(id);
+
+            // RF-14: la nota se guarda aparte de la edición de datos porque también se
+            // permite en ítems consumidos. Si es inválida, la entidad no cambia.
+            item.SetNote(input.Note);
+
+            await _pantryItemRepository.UpdateAsync(item, autoSave: true);
+
+            return await MapToDtoAsync(item);
+        }
+
         public virtual async Task<PantryItemDto> MarkAsConsumedAsync(Guid id)
         {
             var item = await GetOwnedItemAsync(id);
@@ -207,6 +220,7 @@ namespace TP04.PantryItems
                 ProductBrand = product.Brand,
                 Quantity = item.Quantity,
                 Unit = item.Unit,
+                Note = item.Note,
                 ExpirationDate = item.ExpirationDate,
                 Status = item.Status,
                 ExpirationState = item.GetExpirationState(today, _expirationOptions.Value.ThresholdDays)

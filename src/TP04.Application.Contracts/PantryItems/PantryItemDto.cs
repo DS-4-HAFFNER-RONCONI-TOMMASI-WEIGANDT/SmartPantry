@@ -23,6 +23,9 @@ namespace TP04.PantryItems
 
         public string? Unit { get; set; }
 
+        /// <summary>RF-14: nota privada del dueño; null si no tiene.</summary>
+        public string? Note { get; set; }
+
         /// <summary>Fecha calendario sin hora; en JSON viaja como "yyyy-MM-dd".</summary>
         public DateOnly? ExpirationDate { get; set; }
 

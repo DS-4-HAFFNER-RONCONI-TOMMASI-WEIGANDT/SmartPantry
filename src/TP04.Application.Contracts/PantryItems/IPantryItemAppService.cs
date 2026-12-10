@@ -17,6 +17,7 @@ namespace TP04.PantryItems
     ///   GET    /api/app/pantry-item/{id}                   GetAsync
     ///   POST   /api/app/pantry-item                        CreateAsync
     ///   PUT    /api/app/pantry-item/{id}                   UpdateAsync
+    ///   PUT    /api/app/pantry-item/{id}/note              UpdateNoteAsync (RF-14)
     ///   POST   /api/app/pantry-item/{id}/mark-as-consumed  MarkAsConsumedAsync
     ///   DELETE /api/app/pantry-item/{id}                   DeleteAsync
     /// </summary>
@@ -29,6 +30,12 @@ namespace TP04.PantryItems
         Task<PantryItemDto> CreateAsync(CreatePantryItemDto input);
 
         Task<PantryItemDto> UpdateAsync(Guid id, UpdatePantryItemDto input);
+
+        /// <summary>
+        /// RF-14: guarda, cambia o borra la nota privada del ítem (también si está
+        /// consumido). Un ítem ajeno o inexistente responde 404.
+        /// </summary>
+        Task<PantryItemDto> UpdateNoteAsync(Guid id, UpdatePantryItemNoteDto input);
 
         Task<PantryItemDto> MarkAsConsumedAsync(Guid id);
 

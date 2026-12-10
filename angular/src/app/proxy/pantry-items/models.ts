@@ -23,6 +23,7 @@ export interface PantryItemDto extends AuditedEntityDto<string> {
   productBrand?: string | null;
   quantity?: number | null;
   unit?: string | null;
+  note?: string | null;
   expirationDate?: string | null;
   status?: PantryItemStatus;
   expirationState?: PantryItemExpirationState;
@@ -37,4 +38,8 @@ export interface PantryWarningDto extends EntityDto<string> {
 }
 
 export interface UpdatePantryItemDto extends PantryItemDetailsDto {
+}
+
+export interface UpdatePantryItemNoteDto {
+  note?: string | null;
 }

@@ -98,6 +98,7 @@ class FakeModalCloseDirective {}
 type PantryItemServiceMock = {
   getList: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
+  updateNote: ReturnType<typeof vi.fn>;
   markAsConsumed: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
 };
@@ -147,6 +148,7 @@ describe('PantryComponent', () => {
     service = {
       getList: vi.fn(getList),
       update: vi.fn(() => of(MILK)),
+      updateNote: vi.fn(() => of(MILK)),
       markAsConsumed: vi.fn(() => of({ ...MILK, status: PantryItemStatus.Consumed })),
       delete: vi.fn(() => of(undefined)),
     };
@@ -370,6 +372,133 @@ describe('PantryComponent', () => {
     fixture.detectChanges();
 
     expect(component.saving()).toBe(true);
+    expect((query('save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // -------------------------------------------------------------------------
+  // Nota privada (RF-14)
+  // -------------------------------------------------------------------------
+
+  it('ofrece la nota en los ítems activos y también en los consumidos', async () => {
+    await create(() => page([MILK, { ...RICE, status: PantryItemStatus.Consumed }]));
+
+    expect(queryAll('pantry-note').length).toBe(2);
+  });
+
+  it('indica con "Con nota" solo los ítems que tienen nota y cambia el texto de la acción', async () => {
+    await create(() => page([{ ...MILK, note: 'Regalo de mi tía' }, RICE]));
+
+    const items = queryAll('pantry-item');
+    expect(items[0].querySelector('[data-test="pantry-item-has-note"]')).not.toBeNull();
+    expect(items[1].querySelector('[data-test="pantry-item-has-note"]')).toBeNull();
+    expect(items[0].querySelector('[data-test="pantry-note"]')?.textContent).toContain('::Pantry:EditNote');
+    expect(items[1].querySelector('[data-test="pantry-note"]')?.textContent).toContain('::Pantry:AddNote');
+  });
+
+  it('abre el modal de la nota con el texto actual', async () => {
+    await create(() => page([{ ...MILK, note: 'Regalo de mi tía' }]));
+
+    query('pantry-note')!.click();
+    fixture.detectChanges();
+
+    expect(component.isNoteModalOpen()).toBe(true);
+    expect((fixture.nativeElement.querySelector('#pantry-note') as HTMLTextAreaElement).value).toBe(
+      'Regalo de mi tía',
+    );
+  });
+
+  it('guarda la nota con el proxy, cierra el modal y actualiza la lista', async () => {
+    await create(() => page([MILK]));
+    component.openNote(MILK);
+    fixture.detectChanges();
+    const callsBefore = service.getList.mock.calls.length;
+
+    setInput('pantry-note', '  Para la torta  ');
+    component.saveNote();
+    fixture.detectChanges();
+
+    expect(service.updateNote).toHaveBeenCalledWith('item-1', { note: 'Para la torta' });
+    expect(component.isNoteModalOpen()).toBe(false);
+    expect(toaster.success).toHaveBeenCalledWith('::Pantry:NoteSavedSuccessfully');
+    expect(service.getList.mock.calls.length).toBe(callsBefore + 1);
+  });
+
+  it('con la nota vacía la borra: se envía sin valor', async () => {
+    await create(() => page([{ ...MILK, note: 'Una nota' }]));
+    component.openNote({ ...MILK, note: 'Una nota' });
+    fixture.detectChanges();
+
+    setInput('pantry-note', '   ');
+    component.saveNote();
+    fixture.detectChanges();
+
+    expect(service.updateNote).toHaveBeenCalledWith('item-1', { note: undefined });
+    expect(component.isNoteModalOpen()).toBe(false);
+  });
+
+  it('permite agregar una nota a un ítem consumido', async () => {
+    const consumed = { ...MILK, status: PantryItemStatus.Consumed };
+    await create(() => page([consumed]));
+
+    query('pantry-note')!.click();
+    fixture.detectChanges();
+    setInput('pantry-note', 'Se usó para la torta');
+    component.saveNote();
+
+    expect(service.updateNote).toHaveBeenCalledWith('item-1', { note: 'Se usó para la torta' });
+  });
+
+  it('con una nota de más de 500 caracteres muestra el mensaje localizado y NO llama al servidor', async () => {
+    await create(() => page([MILK]));
+    component.openNote(MILK);
+    fixture.detectChanges();
+
+    setInput('pantry-note', 'n'.repeat(501));
+    component.saveNote();
+    fixture.detectChanges();
+
+    expect(service.updateNote).not.toHaveBeenCalled();
+    expect(query('error-note-maxlength')?.textContent).toContain('::Pantry:Validation:NoteMaxLength(500)');
+    expect(component.isNoteModalOpen()).toBe(true);
+  });
+
+  it('acepta una nota de exactamente 500 caracteres', async () => {
+    await create(() => page([MILK]));
+    component.openNote(MILK);
+    fixture.detectChanges();
+
+    setInput('pantry-note', 'n'.repeat(500));
+    component.saveNote();
+
+    expect(service.updateNote).toHaveBeenCalledWith('item-1', { note: 'n'.repeat(500) });
+  });
+
+  it('si el servidor rechaza la nota, el modal sigue abierto con lo escrito', async () => {
+    await create(() => page([MILK]));
+    service.updateNote.mockImplementation(() => throwError(() => ({ status: 400 })));
+    component.openNote(MILK);
+    fixture.detectChanges();
+
+    setInput('pantry-note', 'Mi nota');
+    component.saveNote();
+    fixture.detectChanges();
+
+    expect(component.isNoteModalOpen()).toBe(true);
+    expect(component.noteForm.controls.note.value).toBe('Mi nota');
+    expect(component.savingNote()).toBe(false);
+  });
+
+  it('deshabilita "Guardar" mientras se guarda la nota', async () => {
+    await create(() => page([MILK]));
+    service.updateNote.mockImplementation(() => NEVER);
+    component.openNote(MILK);
+    fixture.detectChanges();
+
+    setInput('pantry-note', 'Mi nota');
+    component.saveNote();
+    fixture.detectChanges();
+
+    expect(component.savingNote()).toBe(true);
     expect((query('save') as HTMLButtonElement).disabled).toBe(true);
   });
 
