@@ -103,6 +103,13 @@
                         {{ '::Pantry:Expiration:ExpiringSoon' | abpLocalization }}
                       </span>
                     }
+                    <!-- RF-14: indicador de nota privada (también en los consumidos). -->
+                    @if (item.note) {
+                      <span class="badge bg-info text-dark ms-1" data-test="pantry-item-has-note">
+                        <i class="fa fa-note-sticky me-1" aria-hidden="true"></i>
+                        {{ '::Pantry:HasNote' | abpLocalization }}
+                      </span>
+                    }
                   </div>
                   @if (item.productBrand) {
                     <div class="small text-muted text-break">{{ item.productBrand }}</div>
@@ -165,6 +172,16 @@
                       {{ '::Pantry:MarkAsConsumed' | abpLocalization }}
                     </button>
                   }
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    data-test="pantry-note"
+                    [disabled]="busyItemId() === item.id"
+                    (click)="openNote(item)"
+                  >
+                    <i class="fa fa-note-sticky me-1" aria-hidden="true"></i>
+                    {{ (item.note ? '::Pantry:EditNote' : '::Pantry:AddNote') | abpLocalization }}
+                  </button>
                   <button
                     type="button"
                     class="btn btn-outline-danger btn-sm"
@@ -284,6 +301,55 @@
       formName="pantry-item-form"
       [loading]="saving()"
       [disabled]="saving() || form.invalid"
+    >
+      {{ '::Pantry:Save' | abpLocalization }}
+    </abp-button>
+  </ng-template>
+</abp-modal>
+
+<abp-modal [visible]="isNoteModalOpen()" (visibleChange)="isNoteModalOpen.set($event)" [busy]="savingNote()">
+  <ng-template #abpHeader>
+    <h3 class="text-break">
+      {{ '::Pantry:NoteTitle' | abpLocalization: (noteItem()?.productName ?? '') }}
+    </h3>
+  </ng-template>
+
+  <ng-template #abpBody>
+    <form id="pantry-note-form" [formGroup]="noteForm" (ngSubmit)="saveNote()" novalidate>
+      <div class="mb-1">
+        <label for="pantry-note" class="form-label">{{ '::Pantry:Note' | abpLocalization }}</label>
+        <textarea
+          id="pantry-note"
+          rows="5"
+          class="form-control"
+          formControlName="note"
+          [class.is-invalid]="showNoteError()"
+        ></textarea>
+        <div class="d-flex justify-content-between gap-2">
+          <div class="form-text">{{ '::Pantry:NotePrivateHint' | abpLocalization }}</div>
+          <div class="form-text text-nowrap" data-test="note-counter">
+            {{ noteForm.controls.note.value?.length ?? 0 }} / {{ rules.maxNoteLength }}
+          </div>
+        </div>
+        @if (showNoteError()) {
+          <div class="invalid-feedback d-block" data-test="error-note-maxlength">
+            {{ '::Pantry:Validation:NoteMaxLength' | abpLocalization: '' + rules.maxNoteLength }}
+          </div>
+        }
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template #abpFooter>
+    <button type="button" class="btn btn-secondary" abpClose>
+      {{ '::Pantry:Cancel' | abpLocalization }}
+    </button>
+    <abp-button
+      iconClass="fa fa-check"
+      buttonType="submit"
+      formName="pantry-note-form"
+      [loading]="savingNote()"
+      [disabled]="savingNote() || noteForm.invalid"
     >
       {{ '::Pantry:Save' | abpLocalization }}
     </abp-button>

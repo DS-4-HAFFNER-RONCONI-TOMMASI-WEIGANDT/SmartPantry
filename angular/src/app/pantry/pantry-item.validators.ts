@@ -9,6 +9,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 export const PANTRY_ITEM_RULES = {
   maxQuantity: 999999,
   maxUnitLength: 20,
+  maxNoteLength: 500, // RF-14: nota privada
   minExpirationDate: '2000-01-01',
   maxExpirationDate: '2100-12-31',
 } as const;
