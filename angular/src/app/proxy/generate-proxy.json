@@ -2865,6 +2865,40 @@
                   }
                 },
                 {
+                  "name": "UpdateNoteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "TP04.PantryItems.UpdatePantryItemNoteDto, TP04.Application.Contracts",
+                      "type": "TP04.PantryItems.UpdatePantryItemNoteDto",
+                      "typeSimple": "TP04.PantryItems.UpdatePantryItemNoteDto",
+                      "isOptional": false,
+                      "defaultValue": null,
+                      "summary": null,
+                      "description": null,
+                      "displayName": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "TP04.PantryItems.PantryItemDto",
+                    "typeSimple": "TP04.PantryItems.PantryItemDto",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                },
+                {
                   "name": "MarkAsConsumedAsync",
                   "parametersOnMethod": [
                     {
@@ -3191,6 +3225,92 @@
                   "jsonName": null,
                   "type": "TP04.PantryItems.UpdatePantryItemDto",
                   "typeSimple": "TP04.PantryItems.UpdatePantryItemDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "returnValue": {
+                "type": "TP04.PantryItems.PantryItemDto",
+                "typeSimple": "TP04.PantryItems.PantryItemDto",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.PantryItems.IPantryItemAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            },
+            "UpdateNoteAsyncByIdAndInput": {
+              "uniqueName": "UpdateNoteAsyncByIdAndInput",
+              "name": "UpdateNoteAsync",
+              "httpMethod": "PUT",
+              "url": "api/app/pantry-item/{id}/note",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "TP04.PantryItems.UpdatePantryItemNoteDto, TP04.Application.Contracts",
+                  "type": "TP04.PantryItems.UpdatePantryItemNoteDto",
+                  "typeSimple": "TP04.PantryItems.UpdatePantryItemNoteDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": "",
+                  "summary": null,
+                  "description": null,
+                  "displayName": null
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "TP04.PantryItems.UpdatePantryItemNoteDto",
+                  "typeSimple": "TP04.PantryItems.UpdatePantryItemNoteDto",
                   "isOptional": false,
                   "defaultValue": null,
                   "constraintTypes": null,
@@ -10481,6 +10601,22 @@
           "displayName": null
         },
         {
+          "name": "Note",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
           "name": "ExpirationDate",
           "jsonName": null,
           "type": "System.DateOnly",
@@ -10541,6 +10677,35 @@
       "enumValues": null,
       "genericArguments": null,
       "properties": [],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.PantryItems.UpdatePantryItemNoteDto": {
+      "baseType": null,
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "Note",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": 0,
+          "maxLength": 500,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": true,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
       "summary": null,
       "remarks": null,
       "description": null,
