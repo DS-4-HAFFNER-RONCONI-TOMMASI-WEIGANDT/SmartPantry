@@ -11,6 +11,7 @@ namespace TP04.PantryItems
     /// producto, estado y fecha de vencimiento opcional.
     /// TP10: se agregan cantidad y unidad (opcionales) y la edición por el usuario
     /// (RF-11). La regla del worker y su idempotencia no cambian.
+    /// RF-14: se agrega una nota privada opcional del dueño.
     ///
     /// Regla de negocio 3: cada ítem pertenece a un único usuario. El OwnerId se fija
     /// al crear el ítem y no se puede cambiar. Quien decide que el ítem es del
@@ -37,6 +38,12 @@ namespace TP04.PantryItems
 
         /// <summary>TP10: unidad opcional ("kg", "unidades"...). Null = dato no informado (RF-09).</summary>
         public virtual string? Unit { get; private set; }
+
+        /// <summary>
+        /// RF-14: nota privada del dueño sobre este ítem. Opcional: null = sin nota.
+        /// Solo la ve y la modifica el propietario (regla de negocio 3).
+        /// </summary>
+        public virtual string? Note { get; private set; }
 
         // Requerido por EF Core.
         protected PantryItem() { }
@@ -88,6 +95,20 @@ namespace TP04.PantryItems
             Quantity = normalizedQuantity;
             Unit = normalizedUnit;
             ExpirationDate = expirationDate;
+        }
+
+        /// <summary>
+        /// RF-14: guarda, cambia o quita la nota privada. Se recorta de espacios; vacía o
+        /// con solo espacios queda en null. Se valida el largo antes de asignar, así una
+        /// nota inválida no deja el ítem a medias.
+        ///
+        /// A diferencia de UpdateDetails, se permite en un ítem consumido: la nota no
+        /// cambia el historial (regla de negocio 6) y sirve para dejar constancia de
+        /// cómo se consumió.
+        /// </summary>
+        public void SetNote(string? note)
+        {
+            Note = NormalizeNote(note);
         }
 
         /// <summary>
@@ -157,6 +178,14 @@ namespace TP04.PantryItems
             }
 
             return quantity;
+        }
+
+        private static string? NormalizeNote(string? note)
+        {
+            // Nota vacía o con espacios = sin nota.
+            return string.IsNullOrWhiteSpace(note)
+                ? null
+                : Check.Length(note.Trim(), nameof(note), PantryItemConsts.MaxNoteLength);
         }
 
         private static string? NormalizeUnit(string? unit)

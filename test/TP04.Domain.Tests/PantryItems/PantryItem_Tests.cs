@@ -26,6 +26,90 @@ namespace TP04.PantryItems
             item.Status.ShouldBe(PantryItemStatus.Active);
         }
 
+        // RF-14: nota privada
+
+        [Fact]
+        public void New_Item_Should_Have_No_Note()
+        {
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+
+            item.Note.ShouldBeNull();
+        }
+
+        [Fact]
+        public void SetNote_Should_Store_The_Note_Trimmed()
+        {
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+
+            item.SetNote("  Regalo de mi tía  ");
+
+            item.Note.ShouldBe("Regalo de mi tía");
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void SetNote_With_Blank_Should_Remove_The_Note(string? blank)
+        {
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+            item.SetNote("Una nota");
+
+            item.SetNote(blank);
+
+            item.Note.ShouldBeNull();
+        }
+
+        [Fact]
+        public void SetNote_Should_Accept_The_Max_Length()
+        {
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+            var note = new string('n', PantryItemConsts.MaxNoteLength);
+
+            item.SetNote(note);
+
+            item.Note.ShouldBe(note);
+        }
+
+        [Fact]
+        public void SetNote_Over_The_Limit_Should_Throw_And_Keep_The_Previous_Note()
+        {
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+            item.SetNote("Nota original");
+            var tooLong = new string('n', PantryItemConsts.MaxNoteLength + 1);
+
+            Should.Throw<ArgumentException>(() => item.SetNote(tooLong));
+
+            item.Note.ShouldBe("Nota original");
+        }
+
+        [Fact]
+        public void SetNote_Should_Be_Allowed_On_A_Consumed_Item()
+        {
+            // A diferencia de UpdateDetails, la nota no es un dato del historial.
+            var item = new PantryItem(Guid.NewGuid(), OwnerId, ProductId);
+            item.MarkAsConsumed();
+
+            item.SetNote("Se usó para la torta");
+
+            item.Note.ShouldBe("Se usó para la torta");
+            item.Status.ShouldBe(PantryItemStatus.Consumed);
+        }
+
+        [Fact]
+        public void SetNote_Should_Not_Change_The_Other_Data()
+        {
+            var item = new PantryItem(
+                Guid.NewGuid(), OwnerId, ProductId, new DateOnly(2026, 12, 1), 2.5m, "kg");
+
+            item.SetNote("Nota");
+
+            item.Quantity.ShouldBe(2.5m);
+            item.Unit.ShouldBe("kg");
+            item.ExpirationDate.ShouldBe(new DateOnly(2026, 12, 1));
+            item.Status.ShouldBe(PantryItemStatus.Active);
+        }
+
         [Fact]
         public void UpdateDetails_Should_Change_Quantity_Unit_And_Date()
         {

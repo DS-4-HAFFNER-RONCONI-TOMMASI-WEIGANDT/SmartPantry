@@ -12,6 +12,9 @@ namespace TP04.PantryItems
         /// <summary>Largo máximo de la unidad ("kg", "g", "l", "unidades", ...).</summary>
         public const int MaxUnitLength = 20;
 
+        /// <summary>RF-14: largo máximo de la nota privada de un ítem.</summary>
+        public const int MaxNoteLength = 500;
+
         /// <summary>Cantidad máxima admitida. La mínima es 0 (no negativa).</summary>
         public const double MaxQuantity = 999999;
 
