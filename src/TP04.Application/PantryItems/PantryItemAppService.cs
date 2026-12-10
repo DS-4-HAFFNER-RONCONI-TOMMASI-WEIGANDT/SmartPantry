@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using TP04.Products;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
@@ -25,19 +26,25 @@ namespace TP04.PantryItems
     ///
     /// No hereda de CrudAppService porque cada operación debe filtrar por propietario
     /// y el listado necesita el nombre del producto (join con Product).
+    ///
+    /// RF-13: cada ítem devuelve su ExpirationState, calculado con el umbral y la fecha
+    /// de "hoy" que usa el worker (ExpirationWarningOptions + ExpirationCalendar).
     /// </summary>
     [Authorize]
     public class PantryItemAppService : TP04AppService, IPantryItemAppService
     {
         private readonly IRepository<PantryItem, Guid> _pantryItemRepository;
         private readonly IRepository<Product, Guid> _productRepository;
+        private readonly IOptions<ExpirationWarningOptions> _expirationOptions;
 
         public PantryItemAppService(
             IRepository<PantryItem, Guid> pantryItemRepository,
-            IRepository<Product, Guid> productRepository)
+            IRepository<Product, Guid> productRepository,
+            IOptions<ExpirationWarningOptions> expirationOptions)
         {
             _pantryItemRepository = pantryItemRepository;
             _productRepository = productRepository;
+            _expirationOptions = expirationOptions;
         }
 
         public virtual async Task<PagedResultDto<PantryItemDto>> GetListAsync(GetPantryItemListDto input)
@@ -90,9 +97,11 @@ namespace TP04.PantryItems
             var page = await AsyncExecuter.ToListAsync(
                 ordered.Skip(input.SkipCount).Take(input.MaxResultCount));
 
+            var today = GetToday();
+
             return new PagedResultDto<PantryItemDto>(
                 totalCount,
-                page.Select(x => MapToDto(x.Item, x.Product)).ToList());
+                page.Select(x => MapToDto(x.Item, x.Product, today)).ToList());
         }
 
         public virtual async Task<PantryItemDto> GetAsync(Guid id)
@@ -116,7 +125,7 @@ namespace TP04.PantryItems
 
             await _pantryItemRepository.InsertAsync(item, autoSave: true);
 
-            return MapToDto(item, product);
+            return MapToDto(item, product, GetToday());
         }
 
         public virtual async Task<PantryItemDto> UpdateAsync(Guid id, UpdatePantryItemDto input)
@@ -172,10 +181,19 @@ namespace TP04.PantryItems
         private async Task<PantryItemDto> MapToDtoAsync(PantryItem item)
         {
             var product = await _productRepository.GetAsync(item.ProductId);
-            return MapToDto(item, product);
+            return MapToDto(item, product, GetToday());
         }
 
-        private static PantryItemDto MapToDto(PantryItem item, Product product)
+        /// <summary>
+        /// "Hoy" con el mismo criterio que el worker (fecha calendario de Argentina), para
+        /// que el estado que ve el usuario coincida con las advertencias de RF-15.
+        /// </summary>
+        private DateOnly GetToday()
+        {
+            return ExpirationCalendar.GetToday(Clock.Now, _expirationOptions.Value.TimeZoneId);
+        }
+
+        private PantryItemDto MapToDto(PantryItem item, Product product, DateOnly today)
         {
             return new PantryItemDto
             {
@@ -190,7 +208,8 @@ namespace TP04.PantryItems
                 Quantity = item.Quantity,
                 Unit = item.Unit,
                 ExpirationDate = item.ExpirationDate,
-                Status = item.Status
+                Status = item.Status,
+                ExpirationState = item.GetExpirationState(today, _expirationOptions.Value.ThresholdDays)
             };
         }
     }

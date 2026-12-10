@@ -1,14 +1,17 @@
 import { Location } from '@angular/common';
-import { Pipe, PipeTransform } from '@angular/core';
+import { Component, Pipe, PipeTransform, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { LocalizationPipe } from '@abp/ng.core';
+import { ToasterService } from '@abp/ng.theme.shared';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import {
   ExternalProductLookupResultDto,
   ExternalProductLookupService,
   ExternalProductLookupStatus,
 } from '../../proxy/external-products';
+import { ProductService, SaveExternalProductResultDto } from '../../proxy/products';
+import { AddToPantryComponent, AddToPantryResult } from '../add-to-pantry/add-to-pantry.component';
 import { ExternalProductDetailComponent } from './external-product-detail.component';
 
 // ---------------------------------------------------------------------------
@@ -21,6 +24,19 @@ class FakeLocalizationPipe implements PipeTransform {
   transform(key: string, ...params: string[]): string {
     return params.length ? `${key}(${params.join(',')})` : key;
   }
+}
+
+/**
+ * Doble del modal "Agregar a mi despensa": solo recibe sus entradas. El modal real
+ * se prueba en add-to-pantry.component.spec.ts.
+ */
+@Component({ selector: 'app-add-to-pantry', template: '<div data-test="fake-add-modal"></div>' })
+class FakeAddToPantryComponent {
+  barcode = input('');
+  productId = input<string | null>(null);
+  productName = input('');
+  added = output<AddToPantryResult>();
+  closed = output<void>();
 }
 
 const BARCODE = '3017620422003';
@@ -67,11 +83,26 @@ function withStatus(status: ExternalProductLookupStatus): ExternalProductLookupR
   return { status, barcode: BARCODE, missingFields: [] };
 }
 
+/** Respuesta de saveFromExternal con el producto guardado. */
+function saved(alreadyExisted: boolean): SaveExternalProductResultDto {
+  return {
+    status: ExternalProductLookupStatus.Found,
+    product: { id: 'product-1', barcode: BARCODE, name: 'Nutella' },
+    alreadyExisted,
+  };
+}
+
 describe('ExternalProductDetailComponent', () => {
   let fixture: ComponentFixture<ExternalProductDetailComponent>;
   let component: ExternalProductDetailComponent;
   let service: { getByBarcode: ReturnType<typeof vi.fn> };
   let location: { back: ReturnType<typeof vi.fn> };
+  let productService: { saveFromExternal: ReturnType<typeof vi.fn> };
+  let toaster: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    warn: ReturnType<typeof vi.fn>;
+  };
 
   async function create(
     getByBarcode: () => Observable<ExternalProductLookupResultDto>,
@@ -79,18 +110,24 @@ describe('ExternalProductDetailComponent', () => {
   ) {
     service = { getByBarcode: vi.fn(getByBarcode) };
     location = { back: vi.fn() };
+    productService = { saveFromExternal: vi.fn(() => of(saved(false))) };
+    toaster = { success: vi.fn(), info: vi.fn(), warn: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [ExternalProductDetailComponent],
       providers: [
+        // Router de prueba para el enlace "Ver Mi despensa" (routerLink).
+        provideRouter([]),
         { provide: ExternalProductLookupService, useValue: service },
+        { provide: ProductService, useValue: productService },
+        { provide: ToasterService, useValue: toaster },
         { provide: Location, useValue: location },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ barcode })) } },
       ],
     });
     TestBed.overrideComponent(ExternalProductDetailComponent, {
-      remove: { imports: [LocalizationPipe] },
-      add: { imports: [FakeLocalizationPipe] },
+      remove: { imports: [LocalizationPipe, AddToPantryComponent] },
+      add: { imports: [FakeLocalizationPipe, FakeAddToPantryComponent] },
     });
 
     fixture = TestBed.createComponent(ExternalProductDetailComponent);
@@ -245,5 +282,116 @@ describe('ExternalProductDetailComponent', () => {
     query('detail-back')!.click();
 
     expect(location.back).toHaveBeenCalled();
+  });
+  // -------------------------------------------------------------------------
+  // Guardar y agregar a mi despensa (RF-08 / RF-10)
+  // -------------------------------------------------------------------------
+
+  it('muestra los botones Guardar y Agregar dentro del contenedor de acciones', async () => {
+    await create(() => of(COMPLETE));
+
+    const actions = query('detail-actions-slot')!;
+    expect(actions.querySelector('[data-test="detail-save"]')).not.toBeNull();
+    expect(actions.querySelector('[data-test="detail-add-to-pantry"]')).not.toBeNull();
+    // El contenedor de la advertencia de preferencias (RF-12) sigue vacío.
+    expect(query('detail-warning-slot')!.children.length).toBe(0);
+  });
+
+  it('guarda un producto nuevo con el código de la URL y avisa "Producto guardado"', async () => {
+    await create(() => of(COMPLETE));
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect(productService.saveFromExternal).toHaveBeenCalledWith({ barcode: BARCODE });
+    expect(toaster.success).toHaveBeenCalledWith('::ProductSave:Saved');
+    expect(component.savedProductId()).toBe('product-1');
+  });
+
+  it('si el producto ya estaba guardado avisa "Ya estaba guardado"', async () => {
+    await create(() => of(COMPLETE));
+    productService.saveFromExternal.mockImplementation(() => of(saved(true)));
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect(toaster.info).toHaveBeenCalledWith('::ProductSave:AlreadySaved');
+    expect(toaster.success).not.toHaveBeenCalled();
+    expect(component.savedProductId()).toBe('product-1');
+  });
+
+  it('si el proveedor no lo devuelve avisa el motivo y no queda guardado', async () => {
+    await create(() => of(COMPLETE));
+    productService.saveFromExternal.mockImplementation(() =>
+      of({ status: ExternalProductLookupStatus.RateLimited, product: null, alreadyExisted: false }),
+    );
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect(toaster.warn).toHaveBeenCalledWith('::ProductSave:RateLimited');
+    expect(component.savedProductId()).toBeNull();
+  });
+
+  it('deshabilita los botones mientras guarda', async () => {
+    await create(() => of(COMPLETE));
+    productService.saveFromExternal.mockImplementation(() => NEVER);
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect((query('detail-save') as HTMLButtonElement).disabled).toBe(true);
+    expect((query('detail-add-to-pantry') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('si falla la comunicación al guardar, vuelve a habilitar el botón', async () => {
+    await create(() => of(COMPLETE));
+    productService.saveFromExternal.mockImplementation(() => throwError(() => ({ status: 500 })));
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect((query('detail-save') as HTMLButtonElement).disabled).toBe(false);
+    expect(component.savedProductId()).toBeNull();
+  });
+
+  it('"Agregar a mi despensa" abre el modal con el código, el id guardado y el nombre', async () => {
+    await create(() => of(COMPLETE));
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    query('detail-add-to-pantry')!.click();
+    fixture.detectChanges();
+
+    const modal = fixture.debugElement.query(m => m.componentInstance instanceof FakeAddToPantryComponent);
+    const fake = modal.componentInstance as FakeAddToPantryComponent;
+    expect(fake.barcode()).toBe(BARCODE);
+    expect(fake.productId()).toBe('product-1');
+    expect(fake.productName()).toBe('Nutella');
+  });
+
+  it('sin nombre del proveedor el modal usa el código como título (no inventa un nombre)', async () => {
+    await create(() => of(EMPTY_PRODUCT));
+
+    component.openAddToPantry();
+    fixture.detectChanges();
+
+    const modal = fixture.debugElement.query(m => m.componentInstance instanceof FakeAddToPantryComponent);
+    expect((modal.componentInstance as FakeAddToPantryComponent).productName()).toBe(BARCODE);
+  });
+
+  it('después de agregar muestra el acceso a Mi despensa y recuerda el producto guardado', async () => {
+    await create(() => of(COMPLETE));
+    component.openAddToPantry();
+    fixture.detectChanges();
+    expect(query('detail-go-to-pantry')).toBeNull();
+
+    component.onAddedToPantry({ productId: 'product-9', item: { id: 'item-1' } });
+    component.isAddModalOpen.set(false);
+    fixture.detectChanges();
+
+    expect(query('detail-go-to-pantry')?.getAttribute('href')).toBe('/pantry');
+    expect(component.savedProductId()).toBe('product-9');
+    expect(query('fake-add-modal')).toBeNull();
   });
 });

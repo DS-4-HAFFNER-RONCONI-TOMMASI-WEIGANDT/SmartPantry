@@ -3343,6 +3343,71 @@
             }
           }
         },
+        "TP04.PantryItems.PantryWarningAppService": {
+          "controllerName": "PantryWarning",
+          "controllerGroupName": "PantryWarning",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "TP04.PantryItems.PantryWarningAppService",
+          "summary": null,
+          "remarks": null,
+          "description": null,
+          "displayName": null,
+          "interfaces": [
+            {
+              "type": "TP04.PantryItems.IPantryWarningAppService",
+              "name": "IPantryWarningAppService",
+              "methods": [
+                {
+                  "name": "GetMyActiveListAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.ListResultDto<TP04.PantryItems.PantryWarningDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.ListResultDto<TP04.PantryItems.PantryWarningDto>",
+                    "summary": null,
+                    "contentTypes": null,
+                    "isRemoteStream": false
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetMyActiveListAsync": {
+              "uniqueName": "GetMyActiveListAsync",
+              "name": "GetMyActiveListAsync",
+              "httpMethod": "GET",
+              "url": "api/app/pantry-warning/my-active-list",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.ListResultDto<TP04.PantryItems.PantryWarningDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.ListResultDto<TP04.PantryItems.PantryWarningDto>",
+                "summary": null,
+                "contentTypes": [
+                  "text/plain",
+                  "application/json",
+                  "text/json"
+                ],
+                "isRemoteStream": false
+              },
+              "allowAnonymous": false,
+              "authorizeDatas": [
+                {
+                  "policy": null,
+                  "roles": null
+                }
+              ],
+              "implementFrom": "TP04.PantryItems.IPantryWarningAppService",
+              "summary": null,
+              "remarks": null,
+              "description": null,
+              "displayName": null
+            }
+          }
+        },
         "TP04.Preferences.UserPreferenceAppService": {
           "controllerName": "UserPreference",
           "controllerGroupName": "UserPreference",
@@ -10043,7 +10108,7 @@
           "jsonName": null,
           "type": "System.Int32",
           "typeSimple": "number",
-          "isRequired": true,
+          "isRequired": false,
           "minLength": null,
           "maxLength": null,
           "minimum": "1",
@@ -10297,8 +10362,46 @@
           "summary": null,
           "description": null,
           "displayName": null
+        },
+        {
+          "name": "ExpirationState",
+          "jsonName": null,
+          "type": "TP04.PantryItems.PantryItemExpirationState",
+          "typeSimple": "enum",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
         }
       ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.PantryItems.PantryItemExpirationState": {
+      "baseType": "System.Enum",
+      "isEnum": true,
+      "enumNames": [
+        "NoDate",
+        "Ok",
+        "ExpiringSoon",
+        "Expired"
+      ],
+      "enumValues": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "genericArguments": null,
+      "properties": null,
       "summary": null,
       "remarks": null,
       "description": null,
@@ -10313,6 +10416,115 @@
       ],
       "enumValues": [
         0,
+        1
+      ],
+      "genericArguments": null,
+      "properties": null,
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.PantryItems.PantryWarningDto": {
+      "baseType": "Volo.Abp.Application.Dtos.EntityDto<System.Guid>",
+      "isEnum": false,
+      "enumNames": null,
+      "enumValues": null,
+      "genericArguments": null,
+      "properties": [
+        {
+          "name": "PantryItemId",
+          "jsonName": null,
+          "type": "System.Guid",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "ProductName",
+          "jsonName": null,
+          "type": "System.String",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "Type",
+          "jsonName": null,
+          "type": "TP04.PantryItems.PantryWarningType",
+          "typeSimple": "enum",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "ExpirationDate",
+          "jsonName": null,
+          "type": "System.DateOnly",
+          "typeSimple": "string",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        },
+        {
+          "name": "IsExpired",
+          "jsonName": null,
+          "type": "System.Boolean",
+          "typeSimple": "boolean",
+          "isRequired": false,
+          "minLength": null,
+          "maxLength": null,
+          "minimum": null,
+          "maximum": null,
+          "regex": null,
+          "isNullable": false,
+          "summary": null,
+          "description": null,
+          "displayName": null
+        }
+      ],
+      "summary": null,
+      "remarks": null,
+      "description": null,
+      "displayName": null
+    },
+    "TP04.PantryItems.PantryWarningType": {
+      "baseType": "System.Enum",
+      "isEnum": true,
+      "enumNames": [
+        "Expiration"
+      ],
+      "enumValues": [
         1
       ],
       "genericArguments": null,
