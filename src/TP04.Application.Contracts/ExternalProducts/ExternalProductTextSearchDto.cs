@@ -22,6 +22,7 @@ namespace TP04.ExternalProducts
         /// <summary>
         /// Tamaño de página: de 1 a 50 (el valor por defecto de ABP permite hasta 1000).
         /// </summary>
+        [Required]
         [Range(
             1,
             ExternalProductConsts.MaxSearchPageSize,

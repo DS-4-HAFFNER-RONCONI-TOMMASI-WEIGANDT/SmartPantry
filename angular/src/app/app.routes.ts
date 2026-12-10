@@ -66,4 +66,11 @@ export const APP_ROUTES: Routes = [
       import('./profile-photo/profile-photo.component').then(c => c.ProfilePhotoComponent),
     canActivate: [authGuard],
   },
+  {
+    // TP final F1-4 (RF-05 / RF-06): buscar productos en Open Food Facts por código o texto.
+    path: 'products/search',
+    loadComponent: () =>
+      import('./products/product-search/product-search.component').then(c => c.ProductSearchComponent),
+    canActivate: [authGuard],
+  },
 ];
