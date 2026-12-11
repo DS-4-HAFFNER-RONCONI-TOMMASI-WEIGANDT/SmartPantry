@@ -26,20 +26,6 @@ function configureRoutes() {
         layout: eLayoutType.application,
       },
       {
-        path: '/books',
-        name: '::Menu:Books',
-        iconClass: 'fas fa-book',
-        layout: eLayoutType.application,
-        requiredPolicy: 'TP04.Books',
-      },
-      {
-        path: '/authors',
-        name: '::Menu:Authors',
-        iconClass: 'fas fa-user-edit',
-        layout: eLayoutType.application,
-        requiredPolicy: 'TP04.Authors',
-      },
-      {
         // TP10: el nombre es una clave de localización y el path coincide con la
         // ruta 'pantry' de app.routes.ts. Registrar el menú no crea la ruta.
         path: '/pantry',
