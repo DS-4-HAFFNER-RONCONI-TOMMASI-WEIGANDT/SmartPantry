@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TP04.Preferences;
 
 namespace TP04.ExternalProducts
 {
@@ -56,5 +57,11 @@ namespace TP04.ExternalProducts
         public int? NovaGroup { get; set; }
 
         public List<string> MissingFields { get; set; } = new();
+
+        /// <summary>
+        /// TP final (RF-12 / HU-04): advertencia por las preferencias del usuario actual,
+        /// calculada con los datos del proveedor. null si el producto no se encontró.
+        /// </summary>
+        public PreferenceWarningDto? PreferenceWarning { get; set; }
     }
 }

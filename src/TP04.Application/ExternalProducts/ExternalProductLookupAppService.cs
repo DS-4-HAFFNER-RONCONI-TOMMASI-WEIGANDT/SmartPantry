@@ -1,25 +1,34 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using TP04.Preferences;
 
 namespace TP04.ExternalProducts
 {
     /// <summary>
     /// Consulta por código de barras en el catálogo externo (TP07 / RF-05).
     ///
-    /// TP final (F1-1): ya no habla directo con el cliente HTTP. Usa
+    /// TP final (RF-07 / RF-09 / HU-05): ya no habla directo con el cliente HTTP. Usa
     /// <see cref="ExternalCatalogGateway"/>, que traduce las fallas a estados, normaliza
     /// los datos y registra cada llamada para las métricas (HU-05). Este AppService solo
     /// autoriza, coordina y arma el DTO de salida con los datos de RF-07 y la lista
     /// <c>MissingFields</c> de RF-09.
+    ///
+    /// TP final (RF-12 / HU-04): si el producto se encontró, agrega la advertencia por
+    /// las preferencias del usuario actual, calculada con los datos del proveedor
+    /// (<see cref="PreferenceWarningCalculator"/>).
     /// </summary>
     [Authorize]
     public class ExternalProductLookupAppService : TP04AppService, IExternalProductLookupAppService
     {
         private readonly ExternalCatalogGateway _catalogGateway;
+        private readonly PreferenceWarningCalculator _preferenceWarningCalculator;
 
-        public ExternalProductLookupAppService(ExternalCatalogGateway catalogGateway)
+        public ExternalProductLookupAppService(
+            ExternalCatalogGateway catalogGateway,
+            PreferenceWarningCalculator preferenceWarningCalculator)
         {
             _catalogGateway = catalogGateway;
+            _preferenceWarningCalculator = preferenceWarningCalculator;
         }
 
         public async Task<ExternalProductLookupResultDto> GetByBarcodeAsync(ExternalProductSearchDto input)
@@ -28,14 +37,25 @@ namespace TP04.ExternalProducts
 
             var lookup = await _catalogGateway.GetByBarcodeAsync(barcode);
 
-            return lookup.Product is null
-                ? WithoutProduct(barcode, lookup.Status)
-                : MapFound(lookup.Product);
+            if (lookup.Product is null)
+            {
+                return WithoutProduct(barcode, lookup.Status);
+            }
+
+            var result = MapFound(lookup.Product);
+
+            // RF-12: con los datos del proveedor, porque el producto todavía puede no estar guardado.
+            result.PreferenceWarning = await _preferenceWarningCalculator.CalculateForCurrentUserAsync(
+                lookup.Product.AllergenTags,
+                lookup.Product.IngredientsText);
+
+            return result;
         }
 
         private static ExternalProductLookupResultDto WithoutProduct(string barcode, ExternalProductLookupStatus status)
         {
-            // Sin producto: todos los datos quedan en null y MissingFields vacío (como documenta el contrato).
+            // Sin producto: todos los datos (y la advertencia) quedan en null y MissingFields
+            // vacío, como documenta el contrato.
             return new ExternalProductLookupResultDto { Status = status, Barcode = barcode };
         }
 
