@@ -10,7 +10,9 @@ import {
   ExternalProductLookupService,
   ExternalProductLookupStatus,
 } from '../../proxy/external-products';
+import { PreferenceWarningDto } from '../../proxy/preferences';
 import { ProductService } from '../../proxy/products';
+import { PreferenceWarningComponent } from '../../shared/preference-warning/preference-warning.component';
 import { AddToPantryComponent, AddToPantryResult } from '../add-to-pantry/add-to-pantry.component';
 import { notSavedMessageKey } from '../add-to-pantry/product-save.messages';
 import { AllergenLabel, toAllergenLabel, validNovaGroup, validNutriScore } from '../product-labels';
@@ -48,7 +50,7 @@ export const FIELD = {
 } as const;
 
 /**
- * TP final (F1-2) - Detalle de un producto de Open Food Facts (RF-07, RF-09, regla 1).
+ * TP final - Detalle de un producto de Open Food Facts (RF-07, RF-09, regla 1).
  *
  * - Ruta /products/external/:barcode (authGuard). Consulta con el proxy generado
  *   ExternalProductLookupService: no hay HttpClient ni tipos propios para la API.
@@ -56,7 +58,12 @@ export const FIELD = {
  *   "No disponible"; nunca se inventa un valor.
  * - Regla 1: leyenda de la fuente y aviso de que no es consejo médico.
  * - La plantilla tiene dos contenedores señalizados: acciones (RF-08 / RF-10) y
- *   advertencia de preferencias (Frente 3), para que cada frente agregue lo suyo sin conflictos.
+ *   advertencia por preferencias (RF-12).
+ *
+ * TP final - Advertencia por preferencias (RF-12 / HU-04):
+ * - Al abrir el detalle se muestra la advertencia de la consulta (datos del proveedor).
+ * - Después de guardar o agregar se reemplaza por la que devuelve el servidor con los
+ *   datos guardados del producto. La calcula siempre el servidor; acá solo se muestra.
  *
  * TP final - Acciones (RF-08 / RF-10):
  * - "Guardar producto" lo guarda en el catálogo interno con saveFromExternal. El servidor
@@ -69,7 +76,7 @@ export const FIELD = {
   templateUrl: './external-product-detail.component.html',
   styleUrl: './external-product-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalizationPipe, RouterLink, AddToPantryComponent],
+  imports: [LocalizationPipe, RouterLink, AddToPantryComponent, PreferenceWarningComponent],
 })
 export class ExternalProductDetailComponent {
   private readonly route = inject(ActivatedRoute);
@@ -91,6 +98,9 @@ export class ExternalProductDetailComponent {
 
   readonly nutriScore = computed(() => validNutriScore(this.product()?.nutriScore));
   readonly novaGroup = computed(() => validNovaGroup(this.product()?.novaGroup));
+
+  /** RF-12: advertencia que se muestra (la de la consulta, o la del último guardado/alta). */
+  readonly preferenceWarning = signal<PreferenceWarningDto | null>(null);
 
   // --- Acciones: guardar y agregar a mi despensa (RF-08 / RF-10) -----------
   /** Id del producto en el catálogo interno, una vez guardado. null = todavía no se guardó. */
@@ -156,6 +166,8 @@ export class ExternalProductDetailComponent {
           }
 
           this.savedProductId.set(result.product.id);
+          // RF-12: ahora con los datos guardados del producto.
+          this.preferenceWarning.set(result.preferenceWarning ?? null);
           if (result.alreadyExisted) {
             this.toaster.info('::ProductSave:AlreadySaved');
           } else {
@@ -174,6 +186,8 @@ export class ExternalProductDetailComponent {
   onAddedToPantry(result: AddToPantryResult): void {
     this.savedProductId.set(result.productId);
     this.addedToPantry.set(true);
+    // RF-12: la advertencia del ítem agregado (datos guardados del producto).
+    this.preferenceWarning.set(result.item.preferenceWarning ?? null);
   }
 
   /** true si el proveedor no informó el dato (RF-09). */
@@ -184,6 +198,7 @@ export class ExternalProductDetailComponent {
   private load(barcode: string): void {
     this.barcode.set(barcode);
     this.product.set(null);
+    this.preferenceWarning.set(null);
     // Otro producto: las acciones vuelven a empezar.
     this.savedProductId.set(null);
     this.addedToPantry.set(false);
@@ -208,6 +223,8 @@ export class ExternalProductDetailComponent {
     switch (result.status) {
       case ExternalProductLookupStatus.Found:
         this.product.set(result);
+        // RF-12: con los datos del proveedor (el producto puede no estar guardado).
+        this.preferenceWarning.set(result.preferenceWarning ?? null);
         this.state.set('found');
         break;
       case ExternalProductLookupStatus.NotFound:
