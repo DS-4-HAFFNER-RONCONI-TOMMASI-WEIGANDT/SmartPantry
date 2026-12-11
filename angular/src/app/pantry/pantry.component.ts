@@ -1,7 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ABP, ListService, LocalizationPipe, PagedResultDto } from '@abp/ng.core';
 import {
   ButtonComponent,
@@ -22,7 +23,17 @@ import {
   PantryWarningService,
   UpdatePantryItemDto,
 } from '../proxy/pantry-items';
+import { PreferenceCheckStatus, PreferenceWarningDto } from '../proxy/preferences';
+import { PreferenceWarningComponent } from '../shared/preference-warning/preference-warning.component';
 import { PANTRY_ITEM_RULES, expirationDateValidator } from './pantry-item.validators';
+
+/** ¿La fila muestra una alerta (modo compacto)? Solo Match y NotVerifiable, si el usuario quiere verlas. */
+function isRowAlert(warning: PreferenceWarningDto | null | undefined): boolean {
+  return (
+    warning?.showAlerts === true &&
+    (warning.status === PreferenceCheckStatus.Match || warning.status === PreferenceCheckStatus.NotVerifiable)
+  );
+}
 
 /** Estados de la pantalla: carga, error, lista vacía y resultados. */
 export type PantryViewState = 'loading' | 'error' | 'empty' | 'loaded';
@@ -50,6 +61,12 @@ export interface PantryPage {
  * - RF-13 / HU-04: cada ítem muestra una insignia "Por vencer" o "Vencido" (estado que
  *   calcula el servidor con la regla del worker) y, arriba de la lista, un panel con las
  *   advertencias activas que generó el worker (RF-15).
+ * - RF-12 / HU-04: cada ítem muestra su advertencia por preferencias en modo compacto
+ *   (solo "Contiene: …" o "No se puede verificar", en una línea). NoMatch no se muestra
+ *   en la fila porque no es una alerta (y nunca significa "seguro"). Arriba de la lista,
+ *   una sola vez: el aviso de que no es un diagnóstico (si alguna fila muestra una
+ *   alerta) y, si el usuario no tiene preferencias, el enlace a Mis preferencias.
+ *   Todo sale de los ítems que devuelve el servidor: no hay llamadas extra.
  */
 @Component({
   selector: 'app-pantry',
@@ -65,6 +82,8 @@ export interface PantryPage {
     ModalCloseDirective,
     ButtonComponent,
     NgbPagination,
+    RouterLink,
+    PreferenceWarningComponent,
   ],
   providers: [ListService],
 })
@@ -90,6 +109,21 @@ export class PantryComponent {
   // --- Advertencias (RF-15) ---------------------------------------------------
   /** Advertencias activas del usuario. Vacío si no hay o si no se pudieron cargar. */
   readonly warnings = signal<PantryWarningDto[]>([]);
+
+  // --- Advertencias por preferencias (RF-12) ------------------------------------
+  /** true si alguna fila de la página muestra una alerta: el aviso de diagnóstico va una vez arriba. */
+  readonly hasVisiblePreferenceWarning = computed(() =>
+    this.result().items.some(item => isRowAlert(item.preferenceWarning)),
+  );
+
+  /** true si el usuario no tiene preferencias (y no apagó las alertas): enlace a Mis preferencias. */
+  readonly hasNoPreferences = computed(() =>
+    this.result().items.some(
+      item =>
+        item.preferenceWarning?.showAlerts === true &&
+        item.preferenceWarning.status === PreferenceCheckStatus.NoPreferences,
+    ),
+  );
 
   // --- Nota privada (RF-14) --------------------------------------------------
   readonly isNoteModalOpen = signal(false);

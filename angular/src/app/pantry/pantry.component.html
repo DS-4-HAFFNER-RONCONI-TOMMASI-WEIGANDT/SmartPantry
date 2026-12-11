@@ -77,6 +77,28 @@
       }
 
       @case ('loaded') {
+        <!-- RF-12 / HU-04: una sola vez arriba de la lista, para no repetirlo en cada fila. -->
+        @if (hasVisiblePreferenceWarning() || hasNoPreferences()) {
+          <div class="small text-muted mb-2" data-test="pantry-preference-summary">
+            @if (hasNoPreferences()) {
+              <div data-test="pantry-no-preferences">
+                <i class="fa fa-circle-info me-1" aria-hidden="true"></i>
+                {{ '::PreferenceWarning:NoPreferences' | abpLocalization }}
+                <a routerLink="/preferences" data-test="pantry-preferences-link">
+                  {{ '::PreferenceWarning:GoToPreferences' | abpLocalization }}
+                </a>
+              </div>
+            }
+            <!-- Regla de negocio 1: la advertencia no es un diagnóstico. -->
+            @if (hasVisiblePreferenceWarning()) {
+              <div data-test="pantry-preference-disclaimer">
+                <i class="fa fa-circle-info me-1" aria-hidden="true"></i>
+                {{ '::PreferenceWarning:Disclaimer' | abpLocalization }}
+              </div>
+            }
+          </div>
+        }
+
         <ul class="list-group" data-test="pantry-list">
           @for (item of result().items; track item.id) {
             <li
@@ -114,6 +136,8 @@
                   @if (item.productBrand) {
                     <div class="small text-muted text-break">{{ item.productBrand }}</div>
                   }
+                  <!-- RF-12: solo "Contiene" o "No se puede verificar", en una línea (modo compacto). -->
+                  <app-preference-warning [warning]="item.preferenceWarning" [compact]="true" />
 
                   <dl class="pantry-item__details small mb-0 mt-1">
                     <div>
