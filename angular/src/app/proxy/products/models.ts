@@ -1,5 +1,6 @@
 import type { AuditedEntityDto } from '@abp/ng.core';
 import type { ExternalProductLookupStatus } from '../external-products/external-product-lookup-status.enum';
+import type { PreferenceWarningDto } from '../preferences/models';
 
 export interface CreateProductDto {
   barcode: string;
@@ -28,6 +29,7 @@ export interface SaveExternalProductResultDto {
   status?: ExternalProductLookupStatus;
   product?: ProductDto | null;
   alreadyExisted?: boolean;
+  preferenceWarning?: PreferenceWarningDto | null;
 }
 
 export interface UpdateProductDto {

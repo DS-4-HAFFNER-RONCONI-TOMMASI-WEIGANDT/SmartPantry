@@ -1,4 +1,5 @@
 import type { ExternalProductLookupStatus } from './external-product-lookup-status.enum';
+import type { PreferenceWarningDto } from '../preferences/models';
 import type { PagedResultRequestDto } from '@abp/ng.core';
 
 export interface ExternalProductLookupResultDto {
@@ -13,6 +14,7 @@ export interface ExternalProductLookupResultDto {
   nutriScore?: string | null;
   novaGroup?: number | null;
   missingFields?: string[];
+  preferenceWarning?: PreferenceWarningDto | null;
 }
 
 export interface ExternalProductSearchDto {
