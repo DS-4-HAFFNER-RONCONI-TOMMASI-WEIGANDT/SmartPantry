@@ -1,12 +1,13 @@
 <!-- Se compara con null porque NoPreferences vale 0 y un @if con "as" lo tomaría como falso. -->
 @if (visibleStatus() !== null) {
-  <div class="alert {{ cssClass() }} small py-2 px-3 mb-0" role="status" data-test="preference-warning">
+  <div class="{{ containerClass() }}" role="status" data-test="preference-warning">
     @switch (visibleStatus()) {
       @case (status.Match) {
         <div class="text-break" data-test="preference-warning-match">
           <i class="fa fa-triangle-exclamation me-1" aria-hidden="true"></i>
-          <span class="fw-semibold">{{ '::PreferenceWarning:Contains' | abpLocalization }}</span>
-          <!-- Alérgeno conocido: texto localizado. Desconocido o término del usuario: tal cual. -->
+          <!-- &nbsp;: Angular quita los espacios entre etiquetas y quedaría "Contiene:Leche".
+               Alérgeno conocido: texto localizado. Desconocido o término del usuario: tal cual. -->
+          <span class="fw-semibold">{{ '::PreferenceWarning:Contains' | abpLocalization }}</span>&nbsp;
           @for (match of matches(); track $index) {
             <span data-test="preference-warning-item">{{
               match.localizationKey ? (match.localizationKey | abpLocalization) : match.text
@@ -40,9 +41,12 @@
       }
     }
 
-    <!-- Regla de negocio 1: la advertencia no es un diagnóstico. -->
-    <div class="text-muted mt-1" data-test="preference-warning-disclaimer">
-      {{ '::PreferenceWarning:Disclaimer' | abpLocalization }}
-    </div>
+    <!-- Regla de negocio 1: la advertencia no es un diagnóstico. En modo compacto el
+         aviso lo muestra una sola vez la pantalla que lista (por ejemplo, Mi despensa). -->
+    @if (!compact()) {
+      <div class="text-muted mt-1" data-test="preference-warning-disclaimer">
+        {{ '::PreferenceWarning:Disclaimer' | abpLocalization }}
+      </div>
+    }
   </div>
 }

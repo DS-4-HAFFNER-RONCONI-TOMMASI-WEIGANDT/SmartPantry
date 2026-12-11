@@ -19,11 +19,12 @@ class FakeLocalizationPipe implements PipeTransform {
 
 /** Contenedor que le pasa la advertencia al componente, como lo hacen las pantallas. */
 @Component({
-  template: `<app-preference-warning [warning]="warning()" />`,
+  template: `<app-preference-warning [warning]="warning()" [compact]="compact()" />`,
   imports: [PreferenceWarningComponent],
 })
 class HostComponent {
   readonly warning = signal<PreferenceWarningDto | null | undefined>(null);
+  readonly compact = signal(false);
 }
 
 function warningOf(status: PreferenceCheckStatus, changes: Partial<PreferenceWarningDto> = {}): PreferenceWarningDto {
@@ -33,7 +34,7 @@ function warningOf(status: PreferenceCheckStatus, changes: Partial<PreferenceWar
 describe('PreferenceWarningComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
 
-  async function render(warning: PreferenceWarningDto | null | undefined) {
+  async function render(warning: PreferenceWarningDto | null | undefined, compact = false) {
     TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [provideRouter([])],
@@ -45,6 +46,7 @@ describe('PreferenceWarningComponent', () => {
 
     fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.warning.set(warning);
+    fixture.componentInstance.compact.set(compact);
     fixture.detectChanges();
     await fixture.whenStable();
   }
@@ -66,7 +68,7 @@ describe('PreferenceWarningComponent', () => {
     );
 
     const match = query('preference-warning-match');
-    expect(match?.textContent).toContain('::PreferenceWarning:Contains');
+    expect(match?.textContent?.replace(/\s+/g, ' ')).toContain('::PreferenceWarning:Contains ::Allergen:milk');
     const items = queryAll('preference-warning-item').map(i => i.textContent?.trim());
     expect(items).toEqual(['::Allergen:milk', '::Allergen:gluten', 'aceite de palma']);
     expect(match?.textContent?.replace(/\s+/g, ' ')).toContain('::Allergen:milk, ::Allergen:gluten, aceite de palma');
@@ -128,6 +130,56 @@ describe('PreferenceWarningComponent', () => {
     await render({ showAlerts: true });
 
     expect(query('preference-warning')).toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // Modo compacto (listas como Mi despensa)
+  // -------------------------------------------------------------------------
+
+  it('compacto: muestra "Contiene" en una línea, sin recuadro y sin el aviso (Match)', async () => {
+    await render(
+      warningOf(PreferenceCheckStatus.Match, { matchedAllergens: ['en:milk'], matchedIngredients: ['aceite de palma'] }),
+      true,
+    );
+
+    const container = query('preference-warning')!;
+    expect(container.classList).not.toContain('alert');
+    expect(container.classList).toContain('text-warning-emphasis');
+    expect(query('preference-warning-match')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '::PreferenceWarning:Contains ::Allergen:milk, aceite de palma',
+    );
+    expect(query('preference-warning-disclaimer')).toBeNull();
+  });
+
+  it('compacto: muestra "No se puede verificar", sin recuadro y sin el aviso (NotVerifiable)', async () => {
+    await render(warningOf(PreferenceCheckStatus.NotVerifiable), true);
+
+    expect(query('preference-warning')!.classList).not.toContain('alert');
+    expect(query('preference-warning-not-verifiable')?.textContent).toContain('::PreferenceWarning:NotVerifiable');
+    expect(query('preference-warning-disclaimer')).toBeNull();
+  });
+
+  it.each([PreferenceCheckStatus.NoMatch, PreferenceCheckStatus.NoPreferences])(
+    'compacto: no muestra nada en el estado %s (no es una alerta)',
+    async status => {
+      await render(warningOf(status), true);
+
+      expect(query('preference-warning')).toBeNull();
+    },
+  );
+
+  it('compacto: no muestra nada si el usuario apagó las alertas', async () => {
+    await render(warningOf(PreferenceCheckStatus.Match, { matchedAllergens: ['en:milk'], showAlerts: false }), true);
+
+    expect(query('preference-warning')).toBeNull();
+  });
+
+  it('sin compacto muestra NoMatch completo, con recuadro y aviso (como en el detalle)', async () => {
+    await render(warningOf(PreferenceCheckStatus.NoMatch), false);
+
+    expect(query('preference-warning')!.classList).toContain('alert');
+    expect(query('preference-warning-no-match')).not.toBeNull();
+    expect(query('preference-warning-disclaimer')).not.toBeNull();
   });
 
   it('se actualiza cuando cambia la advertencia', async () => {
