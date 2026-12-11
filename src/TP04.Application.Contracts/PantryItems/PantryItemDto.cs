@@ -1,4 +1,5 @@
 using System;
+using TP04.Preferences;
 using Volo.Abp.Application.Dtos;
 
 namespace TP04.PantryItems
@@ -36,5 +37,11 @@ namespace TP04.PantryItems
         /// regla del worker de vencimientos (umbral y fecha de Argentina), no se guarda.
         /// </summary>
         public PantryItemExpirationState ExpirationState { get; set; }
+
+        /// <summary>
+        /// TP final (RF-12 / HU-04): advertencia por las preferencias del usuario actual,
+        /// calculada con los datos guardados del producto. Se calcula al consultar, no se guarda.
+        /// </summary>
+        public PreferenceWarningDto? PreferenceWarning { get; set; }
     }
 }

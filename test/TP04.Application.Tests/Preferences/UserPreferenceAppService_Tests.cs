@@ -24,8 +24,8 @@ namespace TP04.Preferences
     /// Estas pruebas usan AlwaysAllowAuthorizationService: NO comprueban [Authorize].
     /// El rechazo del anónimo lo cubre UserPreferenceAuthorization_Tests (suite Security).
     ///
-    /// No hay pruebas unitarias con mocks del AppService: depende de CurrentUser y
-    /// GuidGenerator, que ABP inyecta por propiedad, así que se prueba integrado.
+    /// Las pruebas unitarias con mocks del mismo AppService (CurrentUser y GuidGenerator
+    /// simulados con LazyServiceProvider) están en UserPreferenceAppServiceUnit_Tests.
     /// </summary>
     public abstract class UserPreferenceAppService_Tests<TStartupModule> : TP04ApplicationTestBase<TStartupModule>
         where TStartupModule : IAbpModule

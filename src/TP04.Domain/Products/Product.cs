@@ -32,7 +32,7 @@ namespace TP04.Products
         /// <summary>Categorías separadas por coma. Para leerlas como lista: <see cref="GetCategories"/>.</summary>
         public virtual string? Categories { get; private set; }
 
-        /// <summary>Lista de ingredientes tal como la informa el proveedor. La usa el Frente 3 (RF-12).</summary>
+        /// <summary>Lista de ingredientes tal como la informa el proveedor. La usan las advertencias por preferencias (RF-12).</summary>
         public virtual string? IngredientsText { get; private set; }
 
         /// <summary>
@@ -129,7 +129,7 @@ namespace TP04.Products
         }
 
         /// <summary>
-        /// Alérgenos como lista. La usa el Frente 3 para las advertencias (RF-12):
+        /// Alérgenos como lista. La usan las advertencias por preferencias (RF-12):
         ///   - null: el proveedor no informó alérgenos (la advertencia es "no verificable");
         ///   - lista vacía: informó que no detectó alérgenos;
         ///   - si no, los tags ("en:milk", ...).

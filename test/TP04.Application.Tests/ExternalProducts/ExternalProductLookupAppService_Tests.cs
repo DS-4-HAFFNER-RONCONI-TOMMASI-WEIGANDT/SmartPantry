@@ -1,27 +1,37 @@
 using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
+using System.Threading;
 using System.Threading.Tasks;
 using NSubstitute;
 using Shouldly;
+using TP04.Preferences;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Users;
 using Xunit;
 
 namespace TP04.ExternalProducts
 {
     /// <summary>
     /// TP07: pruebas unitarias de ExternalProductLookupAppService.
-    /// TP final (F1-1): el AppService ahora usa ExternalCatalogGateway y devuelve
-    /// también categorías, ingredientes, alérgenos, Nutri-Score y NOVA (RF-07 / RF-09).
+    /// TP final (RF-07 / RF-09): el AppService ahora usa ExternalCatalogGateway y devuelve
+    /// también categorías, ingredientes, alérgenos, Nutri-Score y NOVA.
     ///
     /// IExternalProductCatalogClient e IExternalCallRecorder se reemplazan por mocks de
     /// NSubstitute: no se usa OpenFoodFactsProductCatalogClient, ni HttpClient, ni
     /// Internet, ni base de datos. El gateway es el real (con sus mocks), así se prueba
-    /// la normalización de punta a punta. El AppService se instancia directamente con su
-    /// dependencia (ABP Unit Tests — Classes With Dependencies), sin levantar el módulo.
+    /// la normalización de punta a punta. El AppService se instancia directamente con sus
+    /// dependencias (ABP Unit Tests — Classes With Dependencies), sin levantar el módulo.
+    ///
+    /// TP final (RF-12): la advertencia por preferencias usa el PreferenceWarningCalculator
+    /// real, con el repositorio de preferencias y el usuario actual simulados.
     /// </summary>
     public class ExternalProductLookupAppService_Tests
     {
         private const string ExistingBarcode = "3017620422003";
         private const string MissingBarcode = "0000000000000";
+
+        private static readonly Guid CurrentUserId = Guid.NewGuid();
 
         private static readonly string[] AllFields =
         {
@@ -37,14 +47,22 @@ namespace TP04.ExternalProducts
 
         private readonly IExternalProductCatalogClient _catalogClient;
         private readonly IExternalCallRecorder _callRecorder;
+        private readonly IRepository<UserPreference, Guid> _preferenceRepository;
         private readonly ExternalProductLookupAppService _appService;
 
         public ExternalProductLookupAppService_Tests()
         {
             _catalogClient = Substitute.For<IExternalProductCatalogClient>();
             _callRecorder = Substitute.For<IExternalCallRecorder>();
+
+            // Sin configurar, el repositorio devuelve null: el usuario no tiene preferencias.
+            _preferenceRepository = Substitute.For<IRepository<UserPreference, Guid>>();
+            var currentUser = Substitute.For<ICurrentUser>();
+            currentUser.Id.Returns(CurrentUserId);
+
             _appService = new ExternalProductLookupAppService(
-                new ExternalCatalogGateway(_catalogClient, _callRecorder));
+                new ExternalCatalogGateway(_catalogClient, _callRecorder),
+                new PreferenceWarningCalculator(_preferenceRepository, currentUser, new PreferenceWarningEvaluator()));
         }
 
         // ---------------------------------------------------------------------
@@ -261,7 +279,7 @@ namespace TP04.ExternalProducts
         }
 
         // ---------------------------------------------------------------------
-        // Criterio de alérgenos (lo usa el Frente 3 para "no verificable")
+        // Criterio de alérgenos (RF-12 lo usa para "no verificable")
         // ---------------------------------------------------------------------
 
         [Fact]
@@ -374,6 +392,72 @@ namespace TP04.ExternalProducts
         }
 
         // ---------------------------------------------------------------------
+        // Advertencia por preferencias (RF-12 / HU-04)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task GetByBarcodeAsync_Should_Return_NoPreferences_When_User_Has_No_Preferences()
+        {
+            ClientReturns(CompleteProduct());
+
+            var result = await _appService.GetByBarcodeAsync(Search(ExistingBarcode));
+
+            result.PreferenceWarning.ShouldNotBeNull();
+            result.PreferenceWarning.Status.ShouldBe(PreferenceCheckStatus.NoPreferences);
+            result.PreferenceWarning.ShowAlerts.ShouldBeTrue();
+        }
+
+        [Fact]
+        public async Task GetByBarcodeAsync_Should_Return_Match_With_Provider_Data_When_Product_Has_Watched_Values()
+        {
+            ClientReturns(CompleteProduct());
+            PreferencesAre(new[] { "en:milk", "en:gluten" }, new[] { "Aceite de palma" });
+
+            var result = await _appService.GetByBarcodeAsync(Search(ExistingBarcode));
+
+            result.PreferenceWarning.ShouldNotBeNull();
+            result.PreferenceWarning.Status.ShouldBe(PreferenceCheckStatus.Match);
+            result.PreferenceWarning.MatchedAllergens.ShouldBe(new[] { "en:milk" });
+            result.PreferenceWarning.MatchedIngredients.ShouldBe(new[] { "Aceite de palma" });
+        }
+
+        [Fact]
+        public async Task GetByBarcodeAsync_Should_Return_NotVerifiable_When_Provider_Omits_Ingredients_And_Allergens()
+        {
+            ClientReturns(new ExternalProductDto { Barcode = ExistingBarcode, Name = "Sin datos" });
+            PreferencesAre(new[] { "en:milk" }, new[] { "maní" });
+
+            var result = await _appService.GetByBarcodeAsync(Search(ExistingBarcode));
+
+            // Regla de negocio 2: sin datos nunca es NoMatch.
+            result.PreferenceWarning.ShouldNotBeNull();
+            result.PreferenceWarning.Status.ShouldBe(PreferenceCheckStatus.NotVerifiable);
+        }
+
+        [Fact]
+        public async Task GetByBarcodeAsync_Should_Return_Null_Warning_Without_Reading_Preferences_When_Product_Is_Not_Found()
+        {
+            _catalogClient
+                .GetByBarcodeAsync(MissingBarcode)
+                .Returns(Task.FromResult<ExternalProductDto?>(null));
+
+            var result = await _appService.GetByBarcodeAsync(Search(MissingBarcode));
+
+            result.PreferenceWarning.ShouldBeNull();
+            _preferenceRepository.ReceivedCalls().ShouldBeEmpty();
+        }
+
+        // ---------------------------------------------------------------------
+
+        private void PreferencesAre(string[] allergens, string[] ingredients)
+        {
+            var preference = new UserPreference(Guid.NewGuid(), CurrentUserId);
+            preference.Update(allergens, ingredients, showAlerts: true);
+
+            _preferenceRepository
+                .FindAsync(Arg.Any<Expression<Func<UserPreference, bool>>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<UserPreference?>(preference));
+        }
 
         private void ClientReturns(ExternalProductDto product)
         {

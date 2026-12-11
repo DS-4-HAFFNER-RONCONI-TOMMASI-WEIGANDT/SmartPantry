@@ -174,9 +174,15 @@
                 </dd>
               </dl>
 
-              <!-- FRENTE 3: advertencia de preferencias (RF-12). Acá va el componente de
-                   advertencia que agrega el Frente 3. No poner otra cosa en este contenedor. -->
-              <div class="external-product-detail__warning" data-test="detail-warning-slot"></div>
+              <!-- RF-12 / HU-04: advertencia por preferencias. Primero la de la consulta;
+                   después de guardar o agregar, la calculada con los datos guardados. -->
+              <!-- Solo se agrega si hay advertencia y el usuario quiere ver alertas: así el
+                   contenedor queda vacío y no suma el margen de :not(:empty). -->
+              <div class="external-product-detail__warning" data-test="detail-warning-slot">
+                @if (preferenceWarning()?.showAlerts) {
+                  <app-preference-warning [warning]="preferenceWarning()" />
+                }
+              </div>
 
               <!-- Acciones (RF-08 / RF-10): botones "Guardar producto" y "Agregar a mi despensa". -->
               <div class="external-product-detail__actions d-flex flex-wrap gap-2" data-test="detail-actions-slot">

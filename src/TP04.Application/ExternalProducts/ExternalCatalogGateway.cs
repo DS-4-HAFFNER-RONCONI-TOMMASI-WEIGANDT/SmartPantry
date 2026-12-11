@@ -7,7 +7,7 @@ using Volo.Abp.DependencyInjection;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-1, RF-05 / RF-07 / RF-09 / HU-05): punto único de acceso a la consulta
+/// TP final (RF-05 / RF-07 / RF-09 / HU-05): punto único de acceso a la consulta
 /// por código de barras del catálogo externo.
 ///
 /// Junta en un solo lugar lo que antes hacía el AppService con el cliente:
@@ -19,9 +19,9 @@ namespace TP04.ExternalProducts;
 ///   4. mide la llamada y la registra con <see cref="IExternalCallRecorder"/>
 ///      (regla de negocio 5: sin código buscado ni datos del usuario).
 ///
-/// Nombre acordado con el grupo: el Frente 2 la reutiliza para guardar productos
-/// (RF-08), así la medición y el manejo de fallas no se repiten. Los métodos son
-/// virtual para que se pueda simular con NSubstitute en las pruebas de otros frentes.
+/// Nombre acordado con el grupo: también la usa el guardado de productos (RF-08),
+/// así la medición y el manejo de fallas no se repiten. Los métodos son virtual para
+/// que se pueda simular con NSubstitute en las pruebas de otros servicios.
 /// ABP la registra sola por ser ITransientDependency.
 /// </summary>
 public class ExternalCatalogGateway : ITransientDependency
@@ -133,7 +133,7 @@ public class ExternalCatalogGateway : ITransientDependency
     }
 
     /// <summary>
-    /// Criterio de alérgenos (lo usa el Frente 3 para decidir "no verificable"):
+    /// Criterio de alérgenos (RF-12 lo usa para decidir "no verificable"):
     ///  - lista con tags → se devuelve tal cual (recortada);
     ///  - lista vacía y el producto TIENE ingredientes → lista vacía: Open Food Facts
     ///    calcula los alérgenos a partir de los ingredientes, así que "vacía" significa

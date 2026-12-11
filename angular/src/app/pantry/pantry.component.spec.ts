@@ -34,6 +34,9 @@ import {
   PantryWarningService,
   PantryWarningType,
 } from '../proxy/pantry-items';
+import { provideRouter } from '@angular/router';
+import { PreferenceCheckStatus, PreferenceWarningDto } from '../proxy/preferences';
+import { PreferenceWarningComponent } from '../shared/preference-warning/preference-warning.component';
 import { PantryComponent } from './pantry.component';
 import { expirationDateValidator, isValidIsoDate } from './pantry-item.validators';
 
@@ -158,6 +161,8 @@ describe('PantryComponent', () => {
     TestBed.configureTestingModule({
       imports: [PantryComponent],
       providers: [
+        // Router de prueba para el enlace a Mis preferencias (RF-12).
+        provideRouter([]),
         { provide: PantryItemService, useValue: service },
         { provide: PantryWarningService, useValue: warningService },
         { provide: ConfirmationService, useValue: confirmation },
@@ -171,6 +176,11 @@ describe('PantryComponent', () => {
       add: {
         imports: [FakeLocalizationPipe, FakeModalComponent, FakeButtonComponent, FakeModalCloseDirective],
       },
+    });
+    // La advertencia por preferencias (RF-12) es el componente real, con el mismo pipe de prueba.
+    TestBed.overrideComponent(PreferenceWarningComponent, {
+      remove: { imports: [LocalizationPipe] },
+      add: { imports: [FakeLocalizationPipe] },
     });
 
     fixture = TestBed.createComponent(PantryComponent);
@@ -642,6 +652,93 @@ describe('PantryComponent', () => {
     fixture.detectChanges();
 
     expect(warningService.getMyActiveList).toHaveBeenCalledTimes(2);
+  });
+
+  // -------------------------------------------------------------------------
+  // Advertencias por preferencias (RF-12 / HU-04)
+  // -------------------------------------------------------------------------
+
+  function withWarning(
+    item: PantryItemDto,
+    status: PreferenceCheckStatus,
+    changes: Partial<PreferenceWarningDto> = {},
+  ): PantryItemDto {
+    return {
+      ...item,
+      preferenceWarning: { status, matchedAllergens: [], matchedIngredients: [], showAlerts: true, ...changes },
+    };
+  }
+
+  it('muestra "Contiene" en la fila con coincidencias y nada en la fila sin coincidencias', async () => {
+    await create(() =>
+      page([
+        withWarning(MILK, PreferenceCheckStatus.Match, { matchedAllergens: ['en:milk'] }),
+        withWarning(RICE, PreferenceCheckStatus.NoMatch),
+      ]),
+    );
+
+    const rows = queryAll('pantry-item');
+    expect(rows[0].querySelector('[data-test="preference-warning-match"]')?.textContent).toContain('::Allergen:milk');
+    // NoMatch no es una alerta: la fila no muestra nada (y nunca significa "seguro").
+    expect(rows[1].querySelector('[data-test="preference-warning"]')).toBeNull();
+  });
+
+  it('muestra "No se puede verificar" en la fila sin datos del producto', async () => {
+    await create(() => page([withWarning(RICE, PreferenceCheckStatus.NotVerifiable)]));
+
+    expect(queryAll('pantry-item')[0].querySelector('[data-test="preference-warning-not-verifiable"]')).not.toBeNull();
+  });
+
+  it('muestra el aviso de diagnóstico una sola vez arriba de la lista y no en cada fila', async () => {
+    await create(() =>
+      page([
+        withWarning(MILK, PreferenceCheckStatus.Match, { matchedAllergens: ['en:milk'] }),
+        withWarning(RICE, PreferenceCheckStatus.NotVerifiable),
+      ]),
+    );
+
+    expect(queryAll('pantry-preference-disclaimer').length).toBe(1);
+    expect(query('pantry-preference-disclaimer')?.textContent).toContain('::PreferenceWarning:Disclaimer');
+    expect(queryAll('preference-warning-disclaimer').length).toBe(0);
+  });
+
+  it('no muestra el aviso si ninguna fila tiene una alerta visible', async () => {
+    await create(() =>
+      page([withWarning(MILK, PreferenceCheckStatus.NoMatch), withWarning(RICE, PreferenceCheckStatus.NoMatch)]),
+    );
+
+    expect(query('pantry-preference-summary')).toBeNull();
+    expect(query('preference-warning')).toBeNull();
+  });
+
+  it('sin preferencias muestra el enlace una sola vez arriba y nada en las filas', async () => {
+    await create(() =>
+      page([withWarning(MILK, PreferenceCheckStatus.NoPreferences), withWarning(RICE, PreferenceCheckStatus.NoPreferences)]),
+    );
+
+    expect(queryAll('pantry-no-preferences').length).toBe(1);
+    expect(query('pantry-preferences-link')?.getAttribute('href')).toBe('/preferences');
+    expect(query('pantry-preference-disclaimer')).toBeNull();
+    expect(query('preference-warning')).toBeNull();
+  });
+
+  it('no muestra nada de preferencias si el usuario apagó las alertas', async () => {
+    await create(() =>
+      page([
+        withWarning(MILK, PreferenceCheckStatus.Match, { matchedAllergens: ['en:milk'], showAlerts: false }),
+        withWarning(RICE, PreferenceCheckStatus.NoPreferences, { showAlerts: false }),
+      ]),
+    );
+
+    expect(query('pantry-preference-summary')).toBeNull();
+    expect(query('preference-warning')).toBeNull();
+  });
+
+  it('no muestra nada de preferencias si los ítems no traen advertencia', async () => {
+    await create(() => page([MILK, RICE]));
+
+    expect(query('pantry-preference-summary')).toBeNull();
+    expect(query('preference-warning')).toBeNull();
   });
 });
 

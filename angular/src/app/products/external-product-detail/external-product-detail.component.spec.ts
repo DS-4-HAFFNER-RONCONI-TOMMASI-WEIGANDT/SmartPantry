@@ -10,7 +10,9 @@ import {
   ExternalProductLookupService,
   ExternalProductLookupStatus,
 } from '../../proxy/external-products';
+import { PreferenceCheckStatus, PreferenceWarningDto } from '../../proxy/preferences';
 import { ProductService, SaveExternalProductResultDto } from '../../proxy/products';
+import { PreferenceWarningComponent } from '../../shared/preference-warning/preference-warning.component';
 import { AddToPantryComponent, AddToPantryResult } from '../add-to-pantry/add-to-pantry.component';
 import { ExternalProductDetailComponent } from './external-product-detail.component';
 
@@ -79,6 +81,20 @@ const EMPTY_PRODUCT: ExternalProductLookupResultDto = {
   ],
 };
 
+/** RF-12: advertencias de ejemplo (las calcula el servidor). */
+const MATCH_MILK: PreferenceWarningDto = {
+  status: PreferenceCheckStatus.Match,
+  matchedAllergens: ['en:milk'],
+  matchedIngredients: [],
+  showAlerts: true,
+};
+const NOT_VERIFIABLE: PreferenceWarningDto = {
+  status: PreferenceCheckStatus.NotVerifiable,
+  matchedAllergens: [],
+  matchedIngredients: [],
+  showAlerts: true,
+};
+
 function withStatus(status: ExternalProductLookupStatus): ExternalProductLookupResultDto {
   return { status, barcode: BARCODE, missingFields: [] };
 }
@@ -128,6 +144,11 @@ describe('ExternalProductDetailComponent', () => {
     TestBed.overrideComponent(ExternalProductDetailComponent, {
       remove: { imports: [LocalizationPipe, AddToPantryComponent] },
       add: { imports: [FakeLocalizationPipe, FakeAddToPantryComponent] },
+    });
+    // La advertencia (RF-12) es el componente real, con el mismo pipe de prueba.
+    TestBed.overrideComponent(PreferenceWarningComponent, {
+      remove: { imports: [LocalizationPipe] },
+      add: { imports: [FakeLocalizationPipe] },
     });
 
     fixture = TestBed.createComponent(ExternalProductDetailComponent);
@@ -220,11 +241,87 @@ describe('ExternalProductDetailComponent', () => {
     expect(text('detail-legend')).toContain('::ExternalProduct:MedicalDisclaimer');
   });
 
-  it('deja los contenedores para las acciones (Frente 2) y la advertencia (Frente 3)', async () => {
+  it('tiene los contenedores de las acciones (RF-08 / RF-10) y de la advertencia por preferencias (RF-12)', async () => {
     await create(() => of(COMPLETE));
 
     expect(query('detail-actions-slot')).not.toBeNull();
     expect(query('detail-warning-slot')).not.toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // Advertencia por preferencias (RF-12 / HU-04)
+  // -------------------------------------------------------------------------
+
+  it('muestra en su contenedor la advertencia de la consulta', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: MATCH_MILK }));
+
+    const slot = query('detail-warning-slot')!;
+    expect(slot.querySelector('[data-test="preference-warning-match"]')?.textContent).toContain('::Allergen:milk');
+    expect(slot.querySelector('[data-test="preference-warning-disclaimer"]')).not.toBeNull();
+  });
+
+  it('muestra "no se puede verificar" cuando el producto no tiene datos', async () => {
+    await create(() => of({ ...EMPTY_PRODUCT, preferenceWarning: NOT_VERIFIABLE }));
+
+    expect(query('preference-warning-not-verifiable')).not.toBeNull();
+    expect(query('preference-warning-no-match')).toBeNull();
+  });
+
+  it('deja el contenedor vacío si el usuario apagó las alertas', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: { ...MATCH_MILK, showAlerts: false } }));
+
+    expect(query('detail-warning-slot')!.children.length).toBe(0);
+  });
+
+  it('deja el contenedor vacío si la consulta no trae advertencia', async () => {
+    await create(() => of(COMPLETE));
+
+    expect(query('detail-warning-slot')!.children.length).toBe(0);
+  });
+
+  it('después de guardar muestra la advertencia calculada con los datos guardados', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: MATCH_MILK }));
+    productService.saveFromExternal.mockImplementation(() =>
+      of({ ...saved(false), preferenceWarning: NOT_VERIFIABLE }),
+    );
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect(component.preferenceWarning()).toEqual(NOT_VERIFIABLE);
+    expect(query('preference-warning-not-verifiable')).not.toBeNull();
+    expect(query('preference-warning-match')).toBeNull();
+  });
+
+  it('si no se pudo guardar conserva la advertencia de la consulta', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: MATCH_MILK }));
+    productService.saveFromExternal.mockImplementation(() =>
+      of({ status: ExternalProductLookupStatus.Unavailable, product: null, alreadyExisted: false }),
+    );
+
+    query('detail-save')!.click();
+    fixture.detectChanges();
+
+    expect(component.preferenceWarning()).toEqual(MATCH_MILK);
+  });
+
+  it('después de agregar a la despensa muestra la advertencia del ítem agregado', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: MATCH_MILK }));
+
+    component.onAddedToPantry({ productId: 'product-1', item: { id: 'item-1', preferenceWarning: NOT_VERIFIABLE } });
+    fixture.detectChanges();
+
+    expect(query('preference-warning-not-verifiable')).not.toBeNull();
+  });
+
+  it('al reintentar la consulta limpia la advertencia anterior hasta tener la nueva', async () => {
+    await create(() => of({ ...COMPLETE, preferenceWarning: MATCH_MILK }));
+    service.getByBarcode.mockImplementation(() => NEVER);
+
+    component.retry();
+    fixture.detectChanges();
+
+    expect(component.preferenceWarning()).toBeNull();
   });
 
   // -------------------------------------------------------------------------
@@ -293,8 +390,8 @@ describe('ExternalProductDetailComponent', () => {
     const actions = query('detail-actions-slot')!;
     expect(actions.querySelector('[data-test="detail-save"]')).not.toBeNull();
     expect(actions.querySelector('[data-test="detail-add-to-pantry"]')).not.toBeNull();
-    // El contenedor de la advertencia de preferencias (RF-12) sigue vacío.
-    expect(query('detail-warning-slot')!.children.length).toBe(0);
+    // Los botones no van en el contenedor de la advertencia por preferencias (RF-12).
+    expect(query('detail-warning-slot')!.querySelector('[data-test="detail-save"]')).toBeNull();
   });
 
   it('guarda un producto nuevo con el código de la URL y avisa "Producto guardado"', async () => {
