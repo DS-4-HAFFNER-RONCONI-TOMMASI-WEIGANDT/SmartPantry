@@ -41,5 +41,22 @@ namespace TP04.PantryItems
             ExpirationCalendar.GetToday(utcNow, ArgentinaTimeZone)
                 .ShouldBe(new DateOnly(2026, 11, 9));
         }
+
+        [Fact]
+        public void Local_Kind_Should_Be_Converted_To_Utc_First()
+        {
+            // Mismo instante expresado en la hora local de la máquina, sea cual sea su zona.
+            var local = new DateTime(2026, 11, 10, 1, 0, 0, DateTimeKind.Utc).ToLocalTime();
+
+            ExpirationCalendar.GetToday(local, ArgentinaTimeZone)
+                .ShouldBe(new DateOnly(2026, 11, 9));
+        }
+
+        [Fact]
+        public void Unknown_Time_Zone_Should_Throw()
+        {
+            Should.Throw<TimeZoneNotFoundException>(
+                () => ExpirationCalendar.GetToday(DateTime.UtcNow, "No/Existe"));
+        }
     }
 }
