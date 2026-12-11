@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using TP04.Preferences;
 using TP04.Products;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
@@ -29,6 +30,10 @@ namespace TP04.PantryItems
     ///
     /// RF-13: cada ítem devuelve su ExpirationState, calculado con el umbral y la fecha
     /// de "hoy" que usa el worker (ExpirationWarningOptions + ExpirationCalendar).
+    ///
+    /// RF-12 / HU-04: cada ítem devuelve también la advertencia por preferencias,
+    /// calculada con los datos guardados del producto. Las preferencias se cargan una
+    /// sola vez por pedido (también en el listado, no una vez por ítem).
     /// </summary>
     [Authorize]
     public class PantryItemAppService : TP04AppService, IPantryItemAppService
@@ -36,15 +41,18 @@ namespace TP04.PantryItems
         private readonly IRepository<PantryItem, Guid> _pantryItemRepository;
         private readonly IRepository<Product, Guid> _productRepository;
         private readonly IOptions<ExpirationWarningOptions> _expirationOptions;
+        private readonly PreferenceWarningCalculator _preferenceWarningCalculator;
 
         public PantryItemAppService(
             IRepository<PantryItem, Guid> pantryItemRepository,
             IRepository<Product, Guid> productRepository,
-            IOptions<ExpirationWarningOptions> expirationOptions)
+            IOptions<ExpirationWarningOptions> expirationOptions,
+            PreferenceWarningCalculator preferenceWarningCalculator)
         {
             _pantryItemRepository = pantryItemRepository;
             _productRepository = productRepository;
             _expirationOptions = expirationOptions;
+            _preferenceWarningCalculator = preferenceWarningCalculator;
         }
 
         public virtual async Task<PagedResultDto<PantryItemDto>> GetListAsync(GetPantryItemListDto input)
@@ -99,9 +107,12 @@ namespace TP04.PantryItems
 
             var today = GetToday();
 
+            // RF-12: una sola consulta de preferencias para toda la página.
+            var preference = await _preferenceWarningCalculator.FindForCurrentUserAsync();
+
             return new PagedResultDto<PantryItemDto>(
                 totalCount,
-                page.Select(x => MapToDto(x.Item, x.Product, today)).ToList());
+                page.Select(x => MapToDto(x.Item, x.Product, today, preference)).ToList());
         }
 
         public virtual async Task<PantryItemDto> GetAsync(Guid id)
@@ -125,7 +136,8 @@ namespace TP04.PantryItems
 
             await _pantryItemRepository.InsertAsync(item, autoSave: true);
 
-            return MapToDto(item, product, GetToday());
+            var preference = await _preferenceWarningCalculator.FindForCurrentUserAsync();
+            return MapToDto(item, product, GetToday(), preference);
         }
 
         public virtual async Task<PantryItemDto> UpdateAsync(Guid id, UpdatePantryItemDto input)
@@ -194,7 +206,8 @@ namespace TP04.PantryItems
         private async Task<PantryItemDto> MapToDtoAsync(PantryItem item)
         {
             var product = await _productRepository.GetAsync(item.ProductId);
-            return MapToDto(item, product, GetToday());
+            var preference = await _preferenceWarningCalculator.FindForCurrentUserAsync();
+            return MapToDto(item, product, GetToday(), preference);
         }
 
         /// <summary>
@@ -206,7 +219,11 @@ namespace TP04.PantryItems
             return ExpirationCalendar.GetToday(Clock.Now, _expirationOptions.Value.TimeZoneId);
         }
 
-        private PantryItemDto MapToDto(PantryItem item, Product product, DateOnly today)
+        /// <summary>
+        /// Arma el DTO. Las preferencias llegan ya cargadas (o null si el usuario no tiene):
+        /// este método no consulta la base, así el listado no hace una consulta por ítem.
+        /// </summary>
+        private PantryItemDto MapToDto(PantryItem item, Product product, DateOnly today, UserPreference? preference)
         {
             return new PantryItemDto
             {
@@ -223,7 +240,12 @@ namespace TP04.PantryItems
                 Note = item.Note,
                 ExpirationDate = item.ExpirationDate,
                 Status = item.Status,
-                ExpirationState = item.GetExpirationState(today, _expirationOptions.Value.ThresholdDays)
+                ExpirationState = item.GetExpirationState(today, _expirationOptions.Value.ThresholdDays),
+                // RF-12: con los datos guardados del producto.
+                PreferenceWarning = _preferenceWarningCalculator.Calculate(
+                    preference,
+                    product.GetAllergenTags(),
+                    product.IngredientsText)
             };
         }
     }

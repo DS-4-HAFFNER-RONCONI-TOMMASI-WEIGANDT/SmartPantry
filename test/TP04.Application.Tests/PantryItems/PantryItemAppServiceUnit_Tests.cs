@@ -1,9 +1,11 @@
 using System;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Shouldly;
+using TP04.Preferences;
 using TP04.Products;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Entities;
@@ -20,8 +22,13 @@ namespace TP04.PantryItems
     /// usuario actual y reloj son mocks de NSubstitute: no se usa base de datos ni se
     /// levanta ABP.
     ///
-    /// El listado (GetListAsync) no está acá porque su consulta con join necesita una
-    /// base: se prueba en PantryItemAppService_Tests.
+    /// El listado (GetListAsync) no está acá: la página se lee con
+    /// AsyncExecuter.ToListAsync sobre el join, que devuelve un tipo anónimo, y desde la
+    /// prueba no se puede simular ToListAsync para ese tipo. Se prueba contra una base
+    /// en PantryItemAppService_Tests y en la integración de RF-12.
+    ///
+    /// RF-12 / HU-04: la advertencia por preferencias usa el PreferenceWarningCalculator
+    /// real, con el repositorio de preferencias simulado.
     /// </summary>
     public class PantryItemAppServiceUnit_Tests
     {
@@ -33,6 +40,8 @@ namespace TP04.PantryItems
         private static readonly DateTime UtcNow = new(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
 
         private readonly IRepository<PantryItem, Guid> _itemRepository;
+        private readonly IRepository<UserPreference, Guid> _preferenceRepository;
+        private readonly Product _product;
         private readonly PantryItemAppService _appService;
 
         public PantryItemAppServiceUnit_Tests()
@@ -40,14 +49,20 @@ namespace TP04.PantryItems
             _itemRepository = Substitute.For<IRepository<PantryItem, Guid>>();
 
             // El constructor de Product es interno del dominio; acá alcanza con un mock.
-            var product = Substitute.For<Product>();
-            product.Id.Returns(ProductId);
-            product.Name.Returns("Yerba");
+            _product = Substitute.For<Product>();
+            _product.Id.Returns(ProductId);
+            _product.Name.Returns("Yerba");
+            // Datos guardados que usa la advertencia de RF-12.
+            _product.AllergenTags.Returns("en:gluten");
+            _product.IngredientsText.Returns("Yerba mate, palo de menta");
 
             var productRepository = Substitute.For<IRepository<Product, Guid>>();
             productRepository
                 .GetAsync(ProductId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(product);
+                .Returns(_product);
+
+            // Sin configurar devuelve null: el usuario no tiene preferencias.
+            _preferenceRepository = Substitute.For<IRepository<UserPreference, Guid>>();
 
             var currentUser = Substitute.For<ICurrentUser>();
             currentUser.Id.Returns(UserId);
@@ -66,7 +81,8 @@ namespace TP04.PantryItems
             _appService = new PantryItemAppService(
                 _itemRepository,
                 productRepository,
-                Options.Create(new ExpirationWarningOptions()))
+                Options.Create(new ExpirationWarningOptions()),
+                new PreferenceWarningCalculator(_preferenceRepository, currentUser, new PreferenceWarningEvaluator()))
             {
                 LazyServiceProvider = serviceProvider
             };
@@ -170,7 +186,89 @@ namespace TP04.PantryItems
             await ShouldAllThrowNotFoundAsync(Guid.NewGuid());
         }
 
+        // ---------- Advertencia por preferencias (RF-12 / HU-04) ----------
+
+        [Fact]
+        public async Task CreateAsync_Should_Return_NoPreferences_When_User_Has_No_Preferences()
+        {
+            var dto = await _appService.CreateAsync(new CreatePantryItemDto { ProductId = ProductId });
+
+            dto.PreferenceWarning.ShouldNotBeNull();
+            dto.PreferenceWarning.Status.ShouldBe(PreferenceCheckStatus.NoPreferences);
+            dto.PreferenceWarning.ShowAlerts.ShouldBeTrue();
+        }
+
+        [Fact]
+        public async Task CreateAsync_Should_Return_Match_With_Saved_Product_Data_When_Product_Has_Watched_Values()
+        {
+            PreferencesAre(new[] { "en:gluten", "en:milk" }, new[] { "menta" }, showAlerts: false);
+
+            var dto = await _appService.CreateAsync(new CreatePantryItemDto { ProductId = ProductId });
+
+            dto.PreferenceWarning.ShouldNotBeNull();
+            dto.PreferenceWarning.Status.ShouldBe(PreferenceCheckStatus.Match);
+            dto.PreferenceWarning.MatchedAllergens.ShouldBe(new[] { "en:gluten" });
+            dto.PreferenceWarning.MatchedIngredients.ShouldBe(new[] { "menta" });
+            dto.PreferenceWarning.ShowAlerts.ShouldBeFalse();
+        }
+
+        [Fact]
+        public async Task GetAsync_Should_Return_NotVerifiable_When_Product_Has_No_Ingredients_Nor_Allergens()
+        {
+            _product.AllergenTags.Returns((string?)null);
+            _product.IngredientsText.Returns((string?)null);
+            PreferencesAre(new[] { "en:milk" }, new[] { "maní" });
+            var item = AddItem(UserId);
+
+            var dto = await _appService.GetAsync(item.Id);
+
+            // Regla de negocio 2: sin datos nunca es NoMatch.
+            dto.PreferenceWarning!.Status.ShouldBe(PreferenceCheckStatus.NotVerifiable);
+        }
+
+        [Fact]
+        public async Task GetAsync_Should_Return_NoMatch_When_Data_Is_Available_And_Nothing_Matches()
+        {
+            PreferencesAre(new[] { "en:milk" }, new[] { "maní" });
+            var item = AddItem(UserId);
+
+            var dto = await _appService.GetAsync(item.Id);
+
+            dto.PreferenceWarning!.Status.ShouldBe(PreferenceCheckStatus.NoMatch);
+        }
+
+        [Fact]
+        public async Task Operations_Should_Load_Preferences_Once_When_Returning_An_Item()
+        {
+            var item = AddItem(UserId);
+
+            await _appService.MarkAsConsumedAsync(item.Id);
+
+            await _preferenceRepository.Received(1).FindAsync(
+                Arg.Any<Expression<Func<UserPreference, bool>>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Operations_Should_Not_Load_Preferences_When_Item_Is_Foreign()
+        {
+            var foreign = AddItem(ownerId: Guid.NewGuid());
+
+            await ShouldAllThrowNotFoundAsync(foreign.Id);
+
+            _preferenceRepository.ReceivedCalls().ShouldBeEmpty();
+        }
+
         // ---------- Ayudantes ----------
+
+        private void PreferencesAre(string[] allergens, string[] ingredients, bool showAlerts = true)
+        {
+            var preference = new UserPreference(Guid.NewGuid(), UserId);
+            preference.Update(allergens, ingredients, showAlerts);
+
+            _preferenceRepository
+                .FindAsync(Arg.Any<Expression<Func<UserPreference, bool>>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<UserPreference?>(preference));
+        }
 
         private async Task ShouldAllThrowNotFoundAsync(Guid id)
         {
