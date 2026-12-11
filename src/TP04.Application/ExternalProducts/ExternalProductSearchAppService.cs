@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3, RF-06): búsqueda paginada por texto en Open Food Facts.
+/// TP final (RF-06): búsqueda paginada por texto en Open Food Facts.
 ///
 /// Autoriza (cualquier usuario autenticado), coordina y arma el DTO:
 ///   - convierte SkipCount / MaxResultCount (lo que manda Angular) en número de página;
@@ -15,7 +15,7 @@ namespace TP04.ExternalProducts;
 ///   - mide la llamada y la registra con IExternalCallRecorder (operación TextSearch, HU-05).
 ///
 /// Decisión: la búsqueda NO se agregó a ExternalCatalogGateway para no cambiar su
-/// constructor, que ya usa el Frente 2. Se reutilizan sus funciones de normalización.
+/// constructor, que ya usa ProductAppService. Se reutilizan sus funciones de normalización.
 /// </summary>
 [Authorize]
 public class ExternalProductSearchAppService : TP04AppService, IExternalProductSearchAppService

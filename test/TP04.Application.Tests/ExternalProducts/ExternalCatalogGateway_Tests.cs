@@ -7,7 +7,7 @@ using Xunit;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-1, HU-05): pruebas unitarias de ExternalCatalogGateway.
+/// TP final (HU-05): pruebas unitarias de ExternalCatalogGateway.
 ///
 /// Se comprueba que en CADA estado de la consulta se registra exactamente una llamada
 /// con la operación y el resultado correctos, y que un fallo del registro nunca rompe

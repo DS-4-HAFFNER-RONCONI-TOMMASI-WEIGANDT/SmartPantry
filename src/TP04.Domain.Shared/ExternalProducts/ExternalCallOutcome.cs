@@ -2,7 +2,6 @@ namespace TP04.ExternalProducts;
 
 /// <summary>
 /// TP final (HU-05): resultado de una llamada al catálogo externo, para las métricas.
-/// Nombre compartido entre frentes.
 /// </summary>
 public enum ExternalCallOutcome
 {

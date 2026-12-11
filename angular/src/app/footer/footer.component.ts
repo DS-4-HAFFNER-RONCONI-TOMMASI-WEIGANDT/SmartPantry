@@ -4,7 +4,7 @@ import { LocalizationPipe } from '@abp/ng.core';
 /**
  * Pie de la aplicación (reemplaza al de LeptonX).
  *
- * TP final (F1-2, regla de negocio 1): en vez de los enlaces de Lepton y Volosoft
+ * TP final (regla de negocio 1): en vez de los enlaces de Lepton y Volosoft
  * muestra en todas las pantallas la fuente de los datos de productos (Open Food Facts)
  * y el aviso de que la información no es consejo médico.
  *

@@ -1,7 +1,7 @@
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3, RF-06): un resultado de la búsqueda por texto.
+    /// TP final (RF-06): un resultado de la búsqueda por texto.
     /// Solo lo necesario para la lista; el detalle completo se pide por código (RF-07).
     /// Todo es opcional salvo el código (RF-09: null = el proveedor no lo informó).
     /// </summary>

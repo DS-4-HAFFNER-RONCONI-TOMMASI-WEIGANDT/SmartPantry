@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3): cuerpo JSON del POST /search de Search-a-licious.
+    /// TP final: cuerpo JSON del POST /search de Search-a-licious.
     /// Nombres según la documentación oficial (q, page, page_size, fields, langs).
     /// Clase interna del cliente: nunca se expone como DTO del endpoint propio.
     /// </summary>

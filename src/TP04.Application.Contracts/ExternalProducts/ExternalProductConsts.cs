@@ -8,7 +8,7 @@ namespace TP04.ExternalProducts
     /// el AppService los recorta antes de consultar. El dígito verificador no se
     /// valida: si el código no existe, el proveedor responde "no encontrado".
     ///
-    /// TP final (F1-3, RF-06): límites de la búsqueda por texto. El texto se cuenta
+    /// TP final (RF-06): límites de la búsqueda por texto. El texto se cuenta
     /// sin los espacios del principio y del final.
     /// </summary>
     public static class ExternalProductConsts

@@ -8,7 +8,7 @@ using Xunit;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3, RF-06): pruebas unitarias de ExternalProductSearchAppService.
+/// TP final (RF-06): pruebas unitarias de ExternalProductSearchAppService.
 ///
 /// IExternalProductSearchClient e IExternalCallRecorder son mocks de NSubstitute:
 /// no se usa OpenFoodFactsSearchClient, ni HttpClient, ni Internet. El AppService se

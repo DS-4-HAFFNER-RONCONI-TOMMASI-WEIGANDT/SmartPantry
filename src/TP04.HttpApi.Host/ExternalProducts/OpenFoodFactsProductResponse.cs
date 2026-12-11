@@ -43,7 +43,7 @@ namespace TP04.ExternalProducts
         [JsonPropertyName("image_url")]
         public string? ImageUrl { get; set; }
 
-        // TP final (F1-1, RF-07): datos ampliados del detalle.
+        // TP final (RF-07): datos ampliados del detalle.
 
         /// <summary>
         /// Categorías. Normalmente es un texto separado por comas ("Snacks, Dulces"),

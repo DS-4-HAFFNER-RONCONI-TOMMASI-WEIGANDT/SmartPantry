@@ -18,8 +18,8 @@ namespace TP04.Products
     /// El cliente de Open Food Facts es un mock de NSubstitute registrado en
     /// TP04ApplicationTestModule (sin Internet). El resto es real: ExternalCatalogGateway,
     /// ProductManager, el repositorio y la base SQLite (EfCoreProductSaveFromExternal_Tests).
-    /// No es una unitaria pura porque ProductAppService hereda de CrudAppService, que
-    /// necesita la infraestructura de ABP para crearse.
+    /// Las pruebas unitarias del mismo método, sin base de datos, están en
+    /// ProductAppServiceUnit_Tests.
     /// </summary>
     public abstract class ProductSaveFromExternal_Tests<TStartupModule> : TP04ApplicationTestBase<TStartupModule>
         where TStartupModule : IAbpModule

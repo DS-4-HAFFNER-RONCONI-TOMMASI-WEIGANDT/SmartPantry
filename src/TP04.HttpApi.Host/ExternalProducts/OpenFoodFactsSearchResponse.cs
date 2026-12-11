@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3): respuesta exitosa del POST /search de Search-a-licious
+    /// TP final: respuesta exitosa del POST /search de Search-a-licious
     /// (SuccessSearchResponse en su documentación). Solo se leen los campos que usamos.
     ///
     /// Cada elemento de "hits" se lee como JsonElement porque su forma depende del

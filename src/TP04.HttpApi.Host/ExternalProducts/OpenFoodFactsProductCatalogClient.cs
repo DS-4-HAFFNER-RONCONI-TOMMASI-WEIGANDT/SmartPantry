@@ -30,7 +30,7 @@ namespace TP04.ExternalProducts
     ///   - Traducir el JSON externo al DTO interno ExternalProductDto.
     /// Si el proveedor cambia su respuesta, la adaptación se hace solo en esta clase.
     ///
-    /// TP final (F1-1, RF-07): se piden y traducen también categorías, ingredientes,
+    /// TP final (RF-07): se piden y traducen también categorías, ingredientes,
     /// alérgenos, Nutri-Score y NOVA. Esta clase solo traduce el formato del proveedor
     /// (texto con comas → lista, ingredientes en español primero, NOVA como número);
     /// la validación de valores (Nutri-Score a-e, NOVA 1-4, criterio de alérgenos) la

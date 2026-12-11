@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3, RF-06): salida propia de la búsqueda por texto.
+    /// TP final (RF-06): salida propia de la búsqueda por texto.
     ///
     /// Status reutiliza los estados de la consulta por código:
     ///   Found       → hay al menos un resultado en esta página;

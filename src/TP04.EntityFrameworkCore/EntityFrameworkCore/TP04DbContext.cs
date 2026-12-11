@@ -258,7 +258,7 @@ public class TP04DbContext :
 
             b.Property(x => x.ShowAlerts).IsRequired();
 
-            // RF-02 (F3-4): se crea ahora para no necesitar otra migración.
+            // RF-02: se crea ahora para no necesitar otra migración.
             b.Property(x => x.ProfilePhotoUrl)
                 .HasMaxLength(UserPreferenceConsts.MaxProfilePhotoUrlLength);
 

@@ -17,7 +17,7 @@ function configureRoutes() {
         layout: eLayoutType.application,
       },
       {
-        // TP final F1-4: "Buscar productos", justo después de Inicio. El path coincide
+        // TP final: "Buscar productos", justo después de Inicio. El path coincide
         // con la ruta 'products/search' de app.routes.ts.
         path: '/products/search',
         name: '::Menu:ProductSearch',

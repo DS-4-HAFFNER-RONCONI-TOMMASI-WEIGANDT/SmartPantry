@@ -5,7 +5,7 @@ using Volo.Abp.Application.Dtos;
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3, RF-06): entrada de la búsqueda por texto en el catálogo externo.
+    /// TP final (RF-06): entrada de la búsqueda por texto en el catálogo externo.
     ///
     /// Hereda de PagedResultRequestDto: SkipCount (cuántos resultados saltear) y
     /// MaxResultCount (tamaño de página), que es lo que manda el ListService de Angular.

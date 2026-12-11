@@ -16,7 +16,7 @@ namespace TP04.ExternalProducts
     /// datos del producto quedan en null y <see cref="MissingFields"/> vacío.
     ///
     /// TP final (RF-07): se agregan categorías, ingredientes, alérgenos, Nutri-Score y
-    /// NOVA. Son contrato compartido entre frentes (no renombrar sin avisar al grupo).
+    /// NOVA. Son contrato compartido con Angular (no renombrar sin avisar al grupo).
     /// Siguen la misma regla RF-09: si faltan o son inválidos (por ejemplo, Nutri-Score
     /// "unknown" o NOVA fuera de 1 a 4) quedan en null y se informan en
     /// <see cref="MissingFields"/>. Excepción: <see cref="AllergenTags"/> vacía (no null)

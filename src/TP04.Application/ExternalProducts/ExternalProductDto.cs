@@ -9,8 +9,8 @@ namespace TP04.ExternalProducts
         public string? Brand { get; set; }
         public string? ImageUrl { get; set; }
 
-        // TP final (RF-07): datos ampliados. Contrato compartido entre frentes; el mapeo
-        // desde Open Food Facts lo completa el Frente 1. null = el proveedor no lo informó.
+        // TP final (RF-07): datos ampliados. Contrato compartido; el mapeo
+        // desde Open Food Facts lo hace el cliente del Host. null = el proveedor no lo informó.
 
         public List<string>? Categories { get; set; }
 

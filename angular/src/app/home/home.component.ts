@@ -5,7 +5,7 @@ import { AuthService, LocalizationPipe } from '@abp/ng.core';
 /**
  * Página de inicio de SmartPantry.
  *
- * TP final (F1-4): reemplaza la bienvenida de plantilla de ABP por una portada simple
+ * TP final: reemplaza la bienvenida de plantilla de ABP por una portada simple
  * con accesos a "Buscar productos" y "Mi despensa". Sin sesión, ofrece iniciar sesión.
  * Los accesos solo navegan: cada pantalla y el backend vuelven a exigir la sesión.
  */
