@@ -1,5 +1,5 @@
 /**
- * TP final (F1-2 / F1-4): ayudas para mostrar datos de productos de Open Food Facts.
+ * TP final: ayudas para mostrar datos de productos de Open Food Facts.
  *
  * Es la misma lista de 14 alérgenos que AllergenCatalog (Domain.Shared). Los textos
  * están en es.json / en.json con la clave "Allergen:<tag sin en:>" (por ejemplo

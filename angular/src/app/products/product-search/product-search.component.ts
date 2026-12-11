@@ -49,9 +49,9 @@ export interface ProductSearchPage {
 }
 
 /**
- * TP final (F1-4) - Buscar productos en Open Food Facts (RF-05 y RF-06).
+ * TP final - Buscar productos en Open Food Facts (RF-05 y RF-06).
  *
- * - Un solo campo: si son 8 a 14 dígitos, abre el detalle por código (pantalla de F1-2);
+ * - Un solo campo: si son 8 a 14 dígitos, abre el detalle por código (pantalla de detalle);
  *   si es otro texto, busca por texto con paginado (ListService).
  * - Se busca solo al apretar Buscar o Enter, NUNCA con cada tecla: Open Food Facts
  *   limita la cantidad de búsquedas.
@@ -113,7 +113,7 @@ export class ProductSearchComponent {
     const text = this.query.value.trim();
 
     if (SEARCH_RULES.barcodePattern.test(text)) {
-      // RF-05: es un código de barras → detalle por código (F1-2).
+      // RF-05: es un código de barras → detalle por código.
       this.router.navigate(['/products/external', text]);
       return;
     }

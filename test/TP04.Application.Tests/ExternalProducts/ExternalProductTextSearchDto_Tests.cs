@@ -7,7 +7,7 @@ using Xunit;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3, RF-06): validación del DTO de la búsqueda por texto.
+/// TP final (RF-06): validación del DTO de la búsqueda por texto.
 /// En la API, ABP ejecuta esta misma validación antes de invocar al AppService y
 /// responde HTTP 400 si el texto es inválido (no se consulta al proveedor).
 /// </summary>

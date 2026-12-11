@@ -6,10 +6,10 @@ namespace TP04.Allergens;
 /// <summary>
 /// TP final (RF-03 / RF-07 / RF-12): los 14 alérgenos canónicos de Open Food Facts.
 ///
-/// Es la lista común que usan el detalle del producto (Frente 1), las preferencias y
-/// las advertencias (Frente 3). Los tags tienen el formato del proveedor ("en:milk") y
+/// Es la lista común que usan el detalle del producto, las preferencias y
+/// las advertencias. Los tags tienen el formato del proveedor ("en:milk") y
 /// cada uno tiene su texto localizado en es.json / en.json con la clave "Allergen:milk".
-/// Nombre compartido entre frentes: no renombrar sin avisar al grupo.
+/// Nombre compartido: no renombrar sin avisar al grupo.
 /// </summary>
 public static class AllergenCatalog
 {

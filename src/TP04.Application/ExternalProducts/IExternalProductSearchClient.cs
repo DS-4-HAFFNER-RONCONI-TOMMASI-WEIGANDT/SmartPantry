@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3, RF-06): búsqueda por texto en el catálogo externo.
+/// TP final (RF-06): búsqueda por texto en el catálogo externo.
 ///
 /// Interfaz propia en Application: el AppService no sabe que del otro lado está
 /// Search-a-licious de Open Food Facts. La implementación HTTP

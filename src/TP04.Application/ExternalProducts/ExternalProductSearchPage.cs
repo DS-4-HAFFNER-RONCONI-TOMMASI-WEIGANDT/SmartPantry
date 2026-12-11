@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3): una página de resultados de la búsqueda por texto, ya traducida
+/// TP final: una página de resultados de la búsqueda por texto, ya traducida
 /// del JSON del proveedor. Tipo interno de Application (no es un DTO de la API).
 /// </summary>
 public class ExternalProductSearchPage

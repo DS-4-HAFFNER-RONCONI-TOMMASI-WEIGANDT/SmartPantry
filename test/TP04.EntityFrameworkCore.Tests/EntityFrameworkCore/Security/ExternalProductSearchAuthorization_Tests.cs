@@ -10,7 +10,7 @@ using Xunit;
 namespace TP04.Security;
 
 /// <summary>
-/// TP final (F1-3, RF-06): autorización real de ExternalProductSearchAppService
+/// TP final (RF-06): autorización real de ExternalProductSearchAppService
 /// (SecurityTestModule). Un anónimo es rechazado y un usuario común puede buscar.
 ///
 /// En las pruebas no hay HttpApi.Host, así que nadie registra el cliente de búsqueda

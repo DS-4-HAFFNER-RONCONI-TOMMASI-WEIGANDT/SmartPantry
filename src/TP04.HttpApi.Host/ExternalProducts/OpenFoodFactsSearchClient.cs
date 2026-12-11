@@ -13,7 +13,7 @@ using Volo.Abp;
 namespace TP04.ExternalProducts
 {
     /// <summary>
-    /// TP final (F1-3, RF-06): implementación de <see cref="IExternalProductSearchClient"/>
+    /// TP final (RF-06): implementación de <see cref="IExternalProductSearchClient"/>
     /// sobre Search-a-licious de Open Food Facts (POST /search con cuerpo JSON).
     ///
     /// Recibe el HttpClient por constructor: lo crea y configura IHttpClientFactory

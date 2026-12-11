@@ -31,7 +31,7 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard],
   },
   {
-    // TP final F1-2 (RF-07): detalle de un producto de Open Food Facts por código de
+    // TP final (RF-07): detalle de un producto de Open Food Facts por código de
     // barras. Solo pide sesión (authGuard); el backend vuelve a exigir [Authorize].
     path: 'products/external/:barcode',
     loadComponent: () =>
@@ -57,7 +57,7 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard],
   },
   {
-    // TP final F1-4 (RF-05 / RF-06): buscar productos en Open Food Facts por código o texto.
+    // TP final (RF-05 / RF-06): buscar productos en Open Food Facts por código o texto.
     path: 'products/search',
     loadComponent: () =>
       import('./products/product-search/product-search.component').then(c => c.ProductSearchComponent),

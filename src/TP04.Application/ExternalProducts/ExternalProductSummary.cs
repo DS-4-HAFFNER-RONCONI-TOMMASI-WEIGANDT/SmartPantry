@@ -1,7 +1,7 @@
 namespace TP04.ExternalProducts;
 
 /// <summary>
-/// TP final (F1-3): datos mínimos de un producto encontrado por texto.
+/// TP final: datos mínimos de un producto encontrado por texto.
 /// Todo es opcional salvo el código (null = el proveedor no lo informó).
 /// </summary>
 public class ExternalProductSummary

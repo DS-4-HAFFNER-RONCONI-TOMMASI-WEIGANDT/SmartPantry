@@ -2,7 +2,7 @@ namespace TP04.ExternalProducts;
 
 /// <summary>
 /// TP final (HU-05, regla de negocio 5): operación contra el catálogo externo que se
-/// registra para las métricas. Nombre compartido entre frentes.
+/// registra para las métricas.
 /// </summary>
 public enum ExternalCallOperation
 {
