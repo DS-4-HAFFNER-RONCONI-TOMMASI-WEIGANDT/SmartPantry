@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using TP04.ExternalProducts;
 using TP04.Permissions;
+using TP04.Preferences;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
@@ -39,6 +40,9 @@ namespace TP04.Products
     // TP final (RF-08): SaveFromExternalAsync guarda un producto de Open Food Facts.
     // Consulta al proveedor con ExternalCatalogGateway, nunca con el cliente
     // HTTP directo: la medición y el manejo de fallas quedan en un solo lugar.
+    //
+    // TP final (RF-12 / HU-04): al guardar, devuelve también la advertencia por las
+    // preferencias del usuario actual, calculada con los datos guardados del producto.
     [Authorize]
     public class ProductAppService :
         CrudAppService<
@@ -52,15 +56,18 @@ namespace TP04.Products
     {
         private readonly ProductManager _productManager;
         private readonly ExternalCatalogGateway _externalCatalogGateway;
+        private readonly PreferenceWarningCalculator _preferenceWarningCalculator;
 
         public ProductAppService(
             IRepository<Product, Guid> repository,
             ProductManager productManager,
-            ExternalCatalogGateway externalCatalogGateway)
+            ExternalCatalogGateway externalCatalogGateway,
+            PreferenceWarningCalculator preferenceWarningCalculator)
             : base(repository)
         {
             _productManager = productManager;
             _externalCatalogGateway = externalCatalogGateway;
+            _preferenceWarningCalculator = preferenceWarningCalculator;
 
             // Las aplican CheckUpdatePolicyAsync() (en UpdateAsync) y el DeleteAsync del base.
             UpdatePolicyName = TP04Permissions.Products.Manage;
@@ -190,7 +197,12 @@ namespace TP04.Products
             {
                 Status = ExternalProductLookupStatus.Found,
                 Product = await MapToGetOutputDtoAsync(saved.Product),
-                AlreadyExisted = saved.AlreadyExisted
+                AlreadyExisted = saved.AlreadyExisted,
+                // RF-12: con lo que quedó guardado (el Manager puede descartar datos que
+                // no entran), no con la respuesta del proveedor.
+                PreferenceWarning = await _preferenceWarningCalculator.CalculateForCurrentUserAsync(
+                    saved.Product.GetAllergenTags(),
+                    saved.Product.IngredientsText)
             };
         }
 
