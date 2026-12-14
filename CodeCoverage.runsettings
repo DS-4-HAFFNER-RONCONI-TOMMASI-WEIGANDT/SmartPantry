@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuración de la cobertura de pruebas (guía de continuidad del TP final).
+  Mide solo el código propio de TP04.Domain y TP04.Application que implementa reglas
+  o casos de uso. Los patrones son expresiones regulares sobre la ruta del archivo.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage" uri="datacollector://Microsoft/CodeCoverage/2.0" assemblyQualifiedName="Microsoft.VisualStudio.Coverage.DynamicCoverageDataCollector, Microsoft.VisualStudio.TraceCollector, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
+        <Configuration>
+          <!-- Sin los ensamblados de prueba. -->
+          <IncludeTestAssembly>False</IncludeTestAssembly>
+          <CodeCoverage>
+            <ModulePaths>
+              <!-- Nombre exacto: no entran Domain.Shared ni Application.Contracts. -->
+              <Include>
+                <ModulePath>.*[\\/]TP04\.Domain\.dll$</ModulePath>
+                <ModulePath>.*[\\/]TP04\.Application\.dll$</ModulePath>
+              </Include>
+            </ModulePaths>
+            <Sources>
+              <Exclude>
+                <!-- DTOs y migraciones -->
+                <Source>.*Dto\.cs$</Source>
+                <Source>.*[\\/]Migrations[\\/].*</Source>
+                <!-- Código generado -->
+                <Source>.*[\\/]obj[\\/].*</Source>
+                <Source>.*\.g\.cs$</Source>
+                <!-- Configuración y arranque -->
+                <Source>.*Module\.cs$</Source>
+                <Source>.*Options\.cs$</Source>
+                <Source>.*AssemblyInfo\.cs$</Source>
+                <Source>.*[\\/]TP04\.Domain[\\/](Data|Identity|OpenIddict|Settings)[\\/].*</Source>
+                <!-- Books y Authors: ejemplo de la plantilla de ABP -->
+                <Source>.*[\\/](Books|Authors)[\\/].*</Source>
+                <Source>.*[\\/]BookStoreDataSeederContributor\.cs$</Source>
+              </Exclude>
+            </Sources>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

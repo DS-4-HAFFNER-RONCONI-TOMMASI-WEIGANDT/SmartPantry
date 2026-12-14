@@ -1,0 +1,43 @@
+<div class="home">
+  <div class="card mb-3">
+    <div class="card-body">
+      <h2 class="mb-2" data-test="home-title">{{ '::AppName' | abpLocalization }}</h2>
+      <p class="lead text-muted mb-0">{{ '::Home:Subtitle' | abpLocalization }}</p>
+
+      @if (!hasLoggedIn) {
+        <p class="text-muted mt-3 mb-2">{{ '::Home:LoginPrompt' | abpLocalization }}</p>
+        <button type="button" class="btn btn-primary" (click)="login()" data-test="home-login">
+          <i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>
+          {{ 'AbpAccount::Login' | abpLocalization }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (hasLoggedIn) {
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <a class="card h-100 home__shortcut" routerLink="/products/search" data-test="home-search">
+          <div class="card-body">
+            <h5 class="card-title">
+              <i class="fas fa-search me-2" aria-hidden="true"></i>
+              {{ '::Menu:ProductSearch' | abpLocalization }}
+            </h5>
+            <p class="card-text text-muted mb-0">{{ '::Home:SearchDescription' | abpLocalization }}</p>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6">
+        <a class="card h-100 home__shortcut" routerLink="/pantry" data-test="home-pantry">
+          <div class="card-body">
+            <h5 class="card-title">
+              <i class="fas fa-carrot me-2" aria-hidden="true"></i>
+              {{ '::Menu:Pantry' | abpLocalization }}
+            </h5>
+            <p class="card-text text-muted mb-0">{{ '::Home:PantryDescription' | abpLocalization }}</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  }
+</div>

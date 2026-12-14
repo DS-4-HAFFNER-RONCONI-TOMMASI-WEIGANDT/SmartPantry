@@ -1,0 +1,172 @@
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">{{ '::Menu:ProductSearch' | abpLocalization }}</h5>
+  </div>
+
+  <div class="card-body">
+    <!-- Se busca al apretar Buscar o Enter (ngSubmit), nunca con cada tecla. -->
+    <form class="mb-3" [formGroup]="form" (ngSubmit)="search()" data-test="search-form">
+      <label for="product-search-query" class="form-label">
+        {{ '::Search:Label' | abpLocalization }}
+      </label>
+      <div class="input-group">
+        <input
+          id="product-search-query"
+          type="search"
+          class="form-control"
+          autocomplete="off"
+          [maxlength]="rules.maxTextLength"
+          formControlName="query"
+          [class.is-invalid]="showTextError()"
+          [attr.placeholder]="'::Search:Placeholder' | abpLocalization"
+          data-test="search-input"
+        />
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="state() === 'loading'"
+          data-test="search-submit"
+        >
+          <i class="fa fa-search me-1" aria-hidden="true"></i>
+          {{ '::Search:Submit' | abpLocalization }}
+        </button>
+      </div>
+      <div class="form-text">{{ '::Search:Hint' | abpLocalization }}</div>
+      @if (showTextError()) {
+        <div class="invalid-feedback d-block" data-test="search-text-error">
+          {{ '::Search:Validation:MinLength' | abpLocalization: rules.minTextLength.toString() }}
+        </div>
+      }
+    </form>
+
+    @switch (state()) {
+      @case ('idle') {
+        <p class="text-muted text-center py-3 mb-0" data-test="search-idle">
+          {{ '::Search:Idle' | abpLocalization }}
+        </p>
+      }
+
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="search-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::Search:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="search-error"
+        >
+          <span>{{ '::Search:LoadError' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-test="search-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('rateLimited') {
+        <div
+          class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="search-rate-limited"
+        >
+          <span>{{ '::Search:RateLimited' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-dark btn-sm" data-test="search-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('unavailable') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="search-unavailable"
+        >
+          <span>{{ '::ExternalProduct:Unavailable' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-test="search-retry" (click)="retry()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ExternalProduct:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('empty') {
+        <p class="text-muted text-center py-4 mb-0" data-test="search-empty">
+          {{ '::Search:Empty' | abpLocalization }}
+        </p>
+      }
+
+      @case ('loaded') {
+        <p class="small text-muted" data-test="search-total">
+          {{ '::Search:ResultCount' | abpLocalization: result().totalCount.toString() }}
+        </p>
+
+        <ul class="list-group" data-test="search-results">
+          @for (item of result().items; track item.barcode) {
+            <li class="list-group-item p-0" data-test="search-item">
+              <button type="button" class="product-search__item" (click)="open(item)" data-test="search-item-open">
+                <span class="product-search__thumb">
+                  @if (item.imageUrl) {
+                    <img [src]="item.imageUrl" [alt]="item.name ?? ''" data-test="search-item-image" />
+                  } @else {
+                    <span class="text-muted small" data-test="search-item-no-image">
+                      {{ '::ExternalProduct:NoImage' | abpLocalization }}
+                    </span>
+                  }
+                </span>
+
+                <span class="product-search__info">
+                  <span class="fw-semibold text-break d-block" data-test="search-item-name">
+                    @if (item.name) {
+                      {{ item.name }}
+                    } @else {
+                      <span class="text-muted">{{ '::ExternalProduct:NameNotAvailable' | abpLocalization }}</span>
+                    }
+                  </span>
+                  @if (item.brand) {
+                    <span class="small text-muted text-break d-block" data-test="search-item-brand">{{ item.brand }}</span>
+                  }
+                  <span class="small text-muted d-block">{{ item.barcode }}</span>
+                </span>
+
+                @if (nutriScore(item); as grade) {
+                  <span class="nutri-score nutri-score--{{ grade }}" data-test="search-item-nutriscore">
+                    {{ grade.toUpperCase() }}
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+
+        @if (browsableCount() > list.maxResultCount) {
+          <div class="d-flex justify-content-center mt-3">
+            <ngb-pagination
+              size="sm"
+              [collectionSize]="browsableCount()"
+              [pageSize]="list.maxResultCount"
+              [page]="list.page + 1"
+              [maxSize]="3"
+              [rotate]="true"
+              (pageChange)="onPageChange($event)"
+            />
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Regla de negocio 1: fuente de los datos y aviso de que no es consejo médico. -->
+  <div class="card-footer small text-muted" data-test="search-legend">
+    <div>
+      <i class="fa fa-circle-info me-1" aria-hidden="true"></i>
+      {{ '::ExternalProduct:SourceLegend' | abpLocalization }}
+    </div>
+    <div>{{ '::ExternalProduct:MedicalDisclaimer' | abpLocalization }}</div>
+  </div>
+</div>

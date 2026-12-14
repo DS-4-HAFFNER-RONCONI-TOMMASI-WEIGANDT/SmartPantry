@@ -1,0 +1,123 @@
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">{{ '::Menu:ProfilePhoto' | abpLocalization }}</h5>
+  </div>
+
+  <div class="card-body">
+    <!-- RF-02: nombre y correo se cambian en la pantalla de cuenta de ABP. -->
+    <p class="text-muted" data-test="account-hint">
+      {{ '::ProfilePhoto:AccountHint' | abpLocalization }}
+      <a routerLink="/account/manage" data-test="account-link">{{ '::ProfilePhoto:AccountLink' | abpLocalization }}</a>.
+    </p>
+
+    @switch (state()) {
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="photo-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::ProfilePhoto:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="photo-error"
+        >
+          <span>{{ '::ProfilePhoto:LoadError' | abpLocalization }}</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-test="photo-retry" (click)="load()">
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::ProfilePhoto:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @default {
+        <div class="d-flex flex-column flex-sm-row gap-4">
+          <!-- Vista previa: la imagen, o un ícono genérico si no hay o no carga. -->
+          <div class="text-center flex-shrink-0">
+            @if (previewUrl(); as url) {
+              @if (failedUrl() !== url) {
+                <img
+                  class="photo rounded-circle border"
+                  [src]="url"
+                  [alt]="'::ProfilePhoto:Alt' | abpLocalization"
+                  data-test="photo-preview"
+                  (error)="onImageError(url)"
+                />
+              } @else {
+                <i class="fa fa-user-circle photo-placeholder text-secondary" aria-hidden="true" data-test="photo-placeholder"></i>
+                <p class="text-danger small mb-0" data-test="photo-broken">
+                  {{ '::ProfilePhoto:PreviewUnavailable' | abpLocalization }}
+                </p>
+              }
+            } @else {
+              <i class="fa fa-user-circle photo-placeholder text-secondary" aria-hidden="true" data-test="photo-placeholder"></i>
+            }
+
+            @if (state() === 'empty') {
+              <p class="text-muted small mb-0" data-test="photo-empty">{{ '::ProfilePhoto:Empty' | abpLocalization }}</p>
+            }
+          </div>
+
+          <form id="photo-form" class="flex-grow-1 min-w-0" [formGroup]="form" (ngSubmit)="save()" data-test="photo-form">
+            <label for="photo-url" class="form-label">{{ '::ProfilePhoto:Url' | abpLocalization }}</label>
+            <input
+              id="photo-url"
+              type="url"
+              class="form-control"
+              placeholder="https://"
+              formControlName="photoUrl"
+              [class.is-invalid]="showError('pattern') || showError('maxlength')"
+              data-test="photo-url"
+            />
+            @if (showError('pattern')) {
+              <div class="invalid-feedback d-block" data-test="error-url">
+                {{ '::ProfilePhoto:Validation:Url' | abpLocalization }}
+              </div>
+            }
+            @if (showError('maxlength')) {
+              <div class="invalid-feedback d-block" data-test="error-maxlength">
+                {{ '::ProfilePhoto:Validation:MaxLength' | abpLocalization: '' + rules.maxUrlLength }}
+              </div>
+            }
+            <div class="form-text">{{ '::ProfilePhoto:UrlHint' | abpLocalization }}</div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-end mt-3">
+              @if (savedUrl()) {
+                <button
+                  type="button"
+                  class="btn btn-outline-danger"
+                  data-test="remove"
+                  [disabled]="saving()"
+                  (click)="remove()"
+                >
+                  <i class="fa fa-trash me-1" aria-hidden="true"></i>
+                  {{ '::ProfilePhoto:Remove' | abpLocalization }}
+                </button>
+              }
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-test="discard"
+                [disabled]="photoUrl.pristine || saving()"
+                (click)="discard()"
+              >
+                {{ '::ProfilePhoto:Discard' | abpLocalization }}
+              </button>
+              <abp-button
+                iconClass="fa fa-check"
+                buttonType="submit"
+                formName="photo-form"
+                [loading]="saving()"
+                [disabled]="saving() || photoUrl.invalid"
+              >
+                {{ '::ProfilePhoto:Save' | abpLocalization }}
+              </abp-button>
+            </div>
+          </form>
+        </div>
+      }
+    }
+  </div>
+</div>

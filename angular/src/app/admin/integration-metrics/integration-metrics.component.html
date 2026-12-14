@@ -1,0 +1,118 @@
+<div class="card">
+  <div class="card-header">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h5 class="card-title mb-0">{{ '::Menu:IntegrationMetrics' | abpLocalization }}</h5>
+
+      <div class="d-flex align-items-center gap-2">
+        <label for="metrics-range" class="form-label mb-0 text-nowrap">
+          {{ '::IntegrationMetrics:Range' | abpLocalization }}
+        </label>
+        <select
+          id="metrics-range"
+          class="form-select form-select-sm w-auto"
+          [disabled]="state() === 'loading'"
+          (change)="changeRange($any($event.target).value)"
+          data-test="metrics-range"
+        >
+          @for (days of rangeOptions; track days) {
+            <option [value]="days" [selected]="days === rangeDays()">
+              {{ '::IntegrationMetrics:LastDays' | abpLocalization: days.toString() }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="metrics-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::IntegrationMetrics:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="metrics-error"
+        >
+          <span>{{ '::IntegrationMetrics:LoadError' | abpLocalization }}</span>
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            data-test="metrics-retry"
+            (click)="load()"
+          >
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::IntegrationMetrics:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('empty') {
+        <p class="text-muted text-center py-4 mb-0" data-test="metrics-empty">
+          {{ '::IntegrationMetrics:Empty' | abpLocalization }}
+        </p>
+      }
+
+      @case ('loaded') {
+        <p data-test="metrics-total">
+          {{ '::IntegrationMetrics:TotalCalls' | abpLocalization }}:
+          <strong>{{ summary().totalCalls }}</strong>
+        </p>
+
+        <!-- Una tabla por operación, de dos columnas: entra en 375 px sin scroll horizontal. -->
+        <div class="row g-3">
+          @for (item of summary().operations; track item.operation) {
+            <div class="col-12 col-md-6" data-test="metrics-operation">
+              <!-- La operación llega como número: el nombre sale de la clave Enum:... -->
+              <h6 data-test="metrics-operation-name">
+                {{ '::Enum:ExternalCallOperation.' + item.operation | abpLocalization }}
+              </h6>
+              <table class="table table-sm mb-0">
+                <tbody>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:TotalCalls' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-calls">{{ item.totalCalls }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:Success' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-success">{{ item.successCount }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:NotFound' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-not-found">{{ item.notFoundCount }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:RateLimited' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-rate-limited">{{ item.rateLimitedCount }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:Unavailable' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-unavailable">{{ item.unavailableCount }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ '::IntegrationMetrics:AverageDuration' | abpLocalization }}</th>
+                    <td class="text-end" data-test="metrics-duration">
+                      <!-- Se compara con null: un promedio de 0 es un dato, no un faltante. -->
+                      @if (item.averageDurationMs !== null && item.averageDurationMs !== undefined) {
+                        {{ item.averageDurationMs | number: '1.0-0' }} ms
+                      } @else {
+                        <span class="text-muted">
+                          {{ '::IntegrationMetrics:NotAvailable' | abpLocalization }}
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

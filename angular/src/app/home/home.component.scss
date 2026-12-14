@@ -1,0 +1,13 @@
+// Portada simple de SmartPantry (TP final).
+// Los accesos son tarjetas completas clickeables; en pantallas angostas quedan una
+// debajo de la otra (col-12), así no hay desplazamiento horizontal a 375 px.
+.home__shortcut {
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease-in-out;
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.1);
+  }
+}

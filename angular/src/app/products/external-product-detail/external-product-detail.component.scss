@@ -1,0 +1,74 @@
+// Imagen adaptable: nunca más ancha que su columna (usable a 375 px sin scroll horizontal).
+.external-product-detail__image {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.external-product-detail__no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  border: 1px dashed var(--bs-border-color, #dee2e6);
+  border-radius: 0.375rem;
+}
+
+.external-product-detail__info {
+  min-width: 0;
+}
+
+// Datos en dos columnas (etiqueta / valor); en pantallas angostas, una debajo de otra.
+.external-product-detail__data {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: 0.35rem 1rem;
+
+  dt {
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 575.98px) {
+    grid-template-columns: 1fr;
+
+    dd {
+      margin-bottom: 0.5rem;
+    }
+  }
+}
+
+.external-product-detail__warning:not(:empty),
+.external-product-detail__actions:not(:empty) {
+  margin-top: 1rem;
+}
+
+// Badges de Nutri-Score (A verde ... E rojo) y NOVA (1 verde ... 4 rojo).
+.nutri-score,
+.nova-group {
+  display: inline-block;
+  min-width: 2rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.375rem;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.nutri-score--a { background-color: #038141; }
+.nutri-score--b { background-color: #85bb2f; }
+.nutri-score--c { background-color: #fecb02; color: #212529; }
+.nutri-score--d { background-color: #ee8100; }
+.nutri-score--e { background-color: #e63e11; }
+
+.nova-group--1 { background-color: #00aa00; }
+.nova-group--2 { background-color: #ffcc00; color: #212529; }
+.nova-group--3 { background-color: #ff6600; }
+.nova-group--4 { background-color: #ff0000; }

@@ -1,0 +1,173 @@
+<div class="card">
+  <div class="card-header">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h5 class="card-title mb-0">{{ '::Menu:AdminProducts' | abpLocalization }}</h5>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <label for="products-sorting" class="form-label mb-0 text-nowrap">
+          {{ '::AdminProducts:SortBy' | abpLocalization }}
+        </label>
+        <!-- Los valores son los nombres de las propiedades de la entidad Product. -->
+        <select
+          id="products-sorting"
+          class="form-select form-select-sm w-auto"
+          [value]="sorting()"
+          (change)="changeSorting($any($event.target).value)"
+          data-test="products-sorting"
+        >
+          <option value="">{{ '::AdminProducts:Sort:Name' | abpLocalization }}</option>
+          <option value="CreationTime desc">
+            {{ '::AdminProducts:Sort:Created' | abpLocalization }}
+          </option>
+          <option value="LastModificationTime desc">
+            {{ '::AdminProducts:Sort:Modified' | abpLocalization }}
+          </option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="text-center text-muted py-4" role="status" data-test="products-loading">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ '::AdminProducts:Loading' | abpLocalization }}
+        </div>
+      }
+
+      @case ('error') {
+        <div
+          class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+          role="alert"
+          data-test="products-error"
+        >
+          <span>{{ '::AdminProducts:LoadError' | abpLocalization }}</span>
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            data-test="products-retry"
+            (click)="retry()"
+          >
+            <i class="fa fa-rotate-right me-1" aria-hidden="true"></i>
+            {{ '::AdminProducts:Retry' | abpLocalization }}
+          </button>
+        </div>
+      }
+
+      @case ('empty') {
+        <p class="text-muted text-center py-4 mb-0" data-test="products-empty">
+          {{ '::AdminProducts:Empty' | abpLocalization }}
+        </p>
+      }
+
+      @case ('loaded') {
+        <!-- Lista y no tabla: con tantos datos, una tabla no entra en 375 px. -->
+        <ul class="list-group">
+          @for (product of page().items; track product.id) {
+            <li class="list-group-item" data-test="product-item">
+              <div class="row g-3">
+                <div class="col-12 col-sm-2">
+                  @if (product.imageUrl) {
+                    <img
+                      class="img-fluid"
+                      width="96"
+                      [src]="product.imageUrl"
+                      [alt]="product.name ?? ''"
+                      data-test="product-image"
+                    />
+                  } @else {
+                    <span class="small text-muted" data-test="product-no-image">
+                      {{ '::ExternalProduct:NoImage' | abpLocalization }}
+                    </span>
+                  }
+                </div>
+
+                <div class="col-12 col-sm-10">
+                  <h6 class="text-break" data-test="product-name">{{ product.name }}</h6>
+
+                  <dl class="row mb-0 small">
+                    @for (field of fields(product); track field.name) {
+                      <dt class="col-sm-4">{{ field.labelKey | abpLocalization }}</dt>
+                      <dd class="col-sm-8 mb-1 text-break" [attr.data-test]="'product-' + field.name">
+                        @if (field.value) {
+                          {{ field.value }}
+                        } @else {
+                          <span class="text-muted">
+                            {{ '::ExternalProduct:NotAvailable' | abpLocalization }}
+                          </span>
+                        }
+                      </dd>
+                    }
+
+                    <dt class="col-sm-4">{{ '::ExternalProduct:Allergens' | abpLocalization }}</dt>
+                    <dd class="col-sm-8 mb-1 text-break" data-test="product-allergens">
+                      <!-- null = no informado; lista vacía = informado, sin alérgenos. -->
+                      @if (!product.allergenTags) {
+                        <span class="text-muted">
+                          {{ '::ExternalProduct:NotAvailable' | abpLocalization }}
+                        </span>
+                      } @else {
+                        @for (allergen of allergens(product); track allergen.tag) {
+                          <span class="badge bg-warning text-dark me-1" data-test="product-allergen">
+                            @if (allergen.localizationKey) {
+                              {{ allergen.localizationKey | abpLocalization }}
+                            } @else {
+                              {{ allergen.text }}
+                            }
+                          </span>
+                        } @empty {
+                          {{ '::ExternalProduct:NoAllergensDetected' | abpLocalization }}
+                        }
+                      }
+                    </dd>
+
+                    <!-- Auditoría: fechas que ABP guarda en cada producto. -->
+                    <dt class="col-sm-4">{{ '::AdminProducts:Created' | abpLocalization }}</dt>
+                    <dd class="col-sm-8 mb-1" data-test="product-created">
+                      {{ product.creationTime | date: 'short' }}
+                    </dd>
+
+                    <dt class="col-sm-4">{{ '::AdminProducts:Modified' | abpLocalization }}</dt>
+                    <dd class="col-sm-8 mb-0" data-test="product-modified">
+                      @if (product.lastModificationTime) {
+                        {{ product.lastModificationTime | date: 'short' }}
+                      } @else {
+                        <span class="text-muted">
+                          {{ '::AdminProducts:NeverModified' | abpLocalization }}
+                        </span>
+                      }
+                    </dd>
+                  </dl>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+
+        @if (page().totalCount > list.maxResultCount) {
+          <div class="d-flex justify-content-center mt-3">
+            <ngb-pagination
+              size="sm"
+              [collectionSize]="page().totalCount"
+              [pageSize]="list.maxResultCount"
+              [page]="list.page + 1"
+              [maxSize]="3"
+              [rotate]="true"
+              (pageChange)="onPageChange($event)"
+            />
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Regla de negocio 1: fuente de los datos y aviso de que no es consejo médico. -->
+  <div class="card-footer small text-muted" data-test="products-legend">
+    <div>
+      <i class="fa fa-circle-info me-1" aria-hidden="true"></i>
+      {{ '::ExternalProduct:SourceLegend' | abpLocalization }}
+    </div>
+    <div>{{ '::ExternalProduct:MedicalDisclaimer' | abpLocalization }}</div>
+  </div>
+</div>

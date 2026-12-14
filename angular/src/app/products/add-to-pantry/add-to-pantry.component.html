@@ -1,0 +1,90 @@
+<abp-modal [visible]="visible()" (visibleChange)="onVisibleChange($event)" [busy]="saving()">
+  <ng-template #abpHeader>
+    <h3 class="text-break" data-test="add-title">
+      {{ '::AddToPantry:Title' | abpLocalization: productName() }}
+    </h3>
+  </ng-template>
+
+  <ng-template #abpBody>
+    <form id="add-to-pantry-form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <div class="mb-3">
+        <label for="add-quantity" class="form-label">{{ '::Pantry:Quantity' | abpLocalization }}</label>
+        <input
+          id="add-quantity"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          min="0"
+          class="form-control"
+          formControlName="quantity"
+          [class.is-invalid]="showError('quantity', 'min') || showError('quantity', 'max')"
+        />
+        @if (showError('quantity', 'min')) {
+          <div class="invalid-feedback d-block" data-test="add-error-quantity-min">
+            {{ '::Pantry:Validation:QuantityNonNegative' | abpLocalization }}
+          </div>
+        }
+        @if (showError('quantity', 'max')) {
+          <div class="invalid-feedback d-block" data-test="add-error-quantity-max">
+            {{ '::Pantry:Validation:QuantityMax' | abpLocalization: '' + rules.maxQuantity }}
+          </div>
+        }
+        <div class="form-text">{{ '::Pantry:OptionalHint' | abpLocalization }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="add-unit" class="form-label">{{ '::Pantry:Unit' | abpLocalization }}</label>
+        <input
+          id="add-unit"
+          type="text"
+          class="form-control"
+          formControlName="unit"
+          [class.is-invalid]="showError('unit', 'maxlength')"
+        />
+        @if (showError('unit', 'maxlength')) {
+          <div class="invalid-feedback d-block" data-test="add-error-unit-maxlength">
+            {{ '::Pantry:Validation:UnitMaxLength' | abpLocalization: '' + rules.maxUnitLength }}
+          </div>
+        }
+      </div>
+
+      <div class="mb-1">
+        <label for="add-expiration" class="form-label">
+          {{ '::Pantry:ExpirationDate' | abpLocalization }}
+        </label>
+        <input
+          #dateInput
+          id="add-expiration"
+          type="date"
+          class="form-control"
+          formControlName="expirationDate"
+          [min]="rules.minExpirationDate"
+          [max]="rules.maxExpirationDate"
+          [class.is-invalid]="showError('expirationDate', 'invalidDate')"
+          (input)="onDateInput(dateInput)"
+          (blur)="onDateInput(dateInput)"
+        />
+        @if (showError('expirationDate', 'invalidDate')) {
+          <div class="invalid-feedback d-block" data-test="add-error-expiration-date">
+            {{ '::Pantry:Validation:InvalidDate' | abpLocalization }}
+          </div>
+        }
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template #abpFooter>
+    <button type="button" class="btn btn-secondary" data-test="add-cancel" abpClose>
+      {{ '::Pantry:Cancel' | abpLocalization }}
+    </button>
+    <abp-button
+      iconClass="fa fa-plus"
+      buttonType="submit"
+      formName="add-to-pantry-form"
+      [loading]="saving()"
+      [disabled]="saving() || form.invalid"
+    >
+      {{ '::AddToPantry:Add' | abpLocalization }}
+    </abp-button>
+  </ng-template>
+</abp-modal>
